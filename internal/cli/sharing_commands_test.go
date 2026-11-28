@@ -21,7 +21,7 @@ func TestSharingCommandsSendNestedAccessAndKeepGrantUUIDs(t *testing.T) {
 	}{
 		{"case start", []string{"case", "start", "--title", "Shared work", "--access", settings}, "POST", "/v1/cases"},
 		{"case access", []string{"case", "access", "set", "case-id", "--access", settings, "--lock-version", "7", "--yes"}, "PUT", "/v1/cases/case-id/access"},
-		{"playbook create", []string{"playbook", "create", "--owner", "me", "--definition", `{"title":"Shared guide","steps":[]}`, "--access", settings}, "POST", "/v1/playbooks"},
+		{"playbook create", []string{"playbook", "create", "--owner", "me", "--definition", `{"title":"Shared guide","checkpoints":[]}`, "--access", settings}, "POST", "/v1/playbooks"},
 		{"playbook copy", []string{"playbook", "copy", "source-id", "--source-version-id", "version-id", "--owner", "me", "--access", settings}, "POST", "/v1/playbooks/source-id/copies"},
 		{"input access", []string{"playbook", "access", "set", "playbook-id", "--request", `{"access":{"visibility":"public","grants":{"abcdefab-cdef-4abc-8def-abcdefabcdef":"viewer"}}}`, "--yes"}, "PUT", "/v1/playbooks/playbook-id/access"},
 	} {

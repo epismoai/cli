@@ -16437,7 +16437,7 @@
           "reviews"
         ],
         "summary": "POST /v1/reviews/{runId}/feedback",
-        "description": "Feedback belongs to a run and optionally a verification. Case feedback may be reflected in reports visible to that Case’s audience. OAuth callers can list memory for their personal Space in the active context or for a team they belong to in that workspace. Review keys can list and delete notes in their own namespace. The agent creates, updates, consolidates and deletes notes after successful reviews. Callers can search memory. Manual creation and editing are unavailable. Feedback lists return up to 100 entries. Memory lists use cursor pagination (default 50, maximum 100). Namespace selectors cannot expand key access. Memory survives review-history and feedback deletion; deleting memory does not redact historical outputs or provider logs.",
+        "description": "Feedback belongs to a run and optionally a verification. Each author can leave one note on the review as a whole and one on each verification. Review readers can read all notes. Only the author can delete their note. Case feedback may be reflected in reports visible to that Case’s audience. Memory is managed separately under /v1/memories (scoped to the caller's Space or Review key; scope selectors cannot expand key access). Deleting feedback or review history does not delete learned memory.",
         "parameters": [
           {
             "name": "runId",
@@ -16505,6 +16505,11 @@
                         "run_id": {
                           "type": "string",
                           "format": "uuid"
+                        },
+                        "author_id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "Author account for feedback on a saved application report."
                         },
                         "verification_id": {
                           "type": "string",
@@ -16756,7 +16761,7 @@
           "reviews"
         ],
         "summary": "GET /v1/reviews/{runId}/feedback",
-        "description": "Feedback belongs to a run and optionally a verification. Case feedback may be reflected in reports visible to that Case’s audience. OAuth callers can list memory for their personal Space in the active context or for a team they belong to in that workspace. Review keys can list and delete notes in their own namespace. The agent creates, updates, consolidates and deletes notes after successful reviews. Callers can search memory. Manual creation and editing are unavailable. Feedback lists return up to 100 entries. Memory lists use cursor pagination (default 50, maximum 100). Namespace selectors cannot expand key access. Memory survives review-history and feedback deletion; deleting memory does not redact historical outputs or provider logs.",
+        "description": "Feedback belongs to a run and optionally a verification. Each author can leave one note on the review as a whole and one on each verification. Review readers can read all notes. Only the author can delete their note. Case feedback may be reflected in reports visible to that Case’s audience. Memory is managed separately under /v1/memories (scoped to the caller's Space or Review key; scope selectors cannot expand key access). Deleting feedback or review history does not delete learned memory.",
         "parameters": [
           {
             "name": "runId",
@@ -16816,6 +16821,11 @@
                           "run_id": {
                             "type": "string",
                             "format": "uuid"
+                          },
+                          "author_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Author account for feedback on a saved application report."
                           },
                           "verification_id": {
                             "type": "string",
@@ -17070,7 +17080,7 @@
           "reviews"
         ],
         "summary": "DELETE /v1/reviews/{runId}/feedback/{feedbackId}",
-        "description": "Feedback belongs to a run and optionally a verification. Case feedback may be reflected in reports visible to that Case’s audience. OAuth callers can list memory for their personal Space in the active context or for a team they belong to in that workspace. Review keys can list and delete notes in their own namespace. The agent creates, updates, consolidates and deletes notes after successful reviews. Callers can search memory. Manual creation and editing are unavailable. Feedback lists return up to 100 entries. Memory lists use cursor pagination (default 50, maximum 100). Namespace selectors cannot expand key access. Memory survives review-history and feedback deletion; deleting memory does not redact historical outputs or provider logs.",
+        "description": "Feedback belongs to a run and optionally a verification. Each author can leave one note on the review as a whole and one on each verification. Review readers can read all notes. Only the author can delete their note. Case feedback may be reflected in reports visible to that Case’s audience. Memory is managed separately under /v1/memories (scoped to the caller's Space or Review key; scope selectors cannot expand key access). Deleting feedback or review history does not delete learned memory.",
         "parameters": [
           {
             "name": "runId",
@@ -20513,7 +20523,11 @@
                         "instructions": {
                           "type": "string"
                         },
-                        "criteria": {
+                        "playbookId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "playbookTitle": {
                           "type": "string"
                         }
                       }
@@ -20570,10 +20584,10 @@
                     "maxLength": 32000,
                     "description": "Optional review guidance. Omitted or blank clears the saved value. At most 32,000 UTF-8 bytes."
                   },
-                  "criteria": {
+                  "playbookId": {
                     "type": "string",
-                    "maxLength": 32000,
-                    "description": "Optional evaluation rubric. Omitted or blank clears the saved value. At most 32,000 UTF-8 bytes."
+                    "format": "uuid",
+                    "description": "Optional Playbook UUID whose latest version is applied as review rubric. Omitted or blank clears the saved value."
                   }
                 }
               }
@@ -20634,7 +20648,11 @@
                         "instructions": {
                           "type": "string"
                         },
-                        "criteria": {
+                        "playbookId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "playbookTitle": {
                           "type": "string"
                         }
                       }
@@ -20813,7 +20831,11 @@
                         "instructions": {
                           "type": "string"
                         },
-                        "criteria": {
+                        "playbookId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "playbookTitle": {
                           "type": "string"
                         }
                       }
@@ -20879,10 +20901,10 @@
                     "maxLength": 32000,
                     "description": "Optional review guidance. Omitted or blank clears the saved value. At most 32,000 UTF-8 bytes."
                   },
-                  "criteria": {
+                  "playbookId": {
                     "type": "string",
-                    "maxLength": 32000,
-                    "description": "Optional evaluation rubric. Omitted or blank clears the saved value. At most 32,000 UTF-8 bytes."
+                    "format": "uuid",
+                    "description": "Optional Playbook UUID whose latest version is applied as review rubric. Omitted or blank clears the saved value."
                   }
                 }
               }
@@ -20943,7 +20965,11 @@
                         "instructions": {
                           "type": "string"
                         },
-                        "criteria": {
+                        "playbookId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "playbookTitle": {
                           "type": "string"
                         }
                       }
@@ -21163,7 +21189,7 @@
             "additionalProperties": {},
             "description": "JSON object limited to 500000 UTF-8 bytes when serialized."
           },
-          "criteria": {
+          "rubric": {
             "type": "string",
             "description": "Optional natural-language rubric with detailed requirements, scope, exceptions, examples, and evaluation methods. Review decomposes it into checkable conditions; blank or omitted uses context."
           },
@@ -21202,10 +21228,20 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "criteria": {
+          "rubric": {
             "type": "string",
             "maxLength": 32000,
-            "description": "Optional natural-language evaluation criteria passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+            "description": "Optional natural-language evaluation rubric passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+          },
+          "playbookId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional Playbook UUID whose latest version is applied as review rubric."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 32000,
+            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           }
         },
         "required": [
@@ -21610,7 +21646,7 @@
                   "learning"
                 ]
               },
-              "steps": {
+              "checkpoints": {
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -21647,7 +21683,7 @@
                               "agent",
                               "custom"
                             ],
-                            "description": "Type of resource referenced by this step."
+                            "description": "Type of resource referenced by this checkpoint."
                           },
                           "ref": {
                             "type": "string",
@@ -21853,7 +21889,7 @@
                   "learning"
                 ]
               },
-              "steps": {
+              "checkpoints": {
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -21890,7 +21926,7 @@
                               "agent",
                               "custom"
                             ],
-                            "description": "Type of resource referenced by this step."
+                            "description": "Type of resource referenced by this checkpoint."
                           },
                           "ref": {
                             "type": "string",
@@ -22017,7 +22053,7 @@
                   "learning"
                 ]
               },
-              "steps": {
+              "checkpoints": {
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -22054,7 +22090,7 @@
                               "agent",
                               "custom"
                             ],
-                            "description": "Type of resource referenced by this step."
+                            "description": "Type of resource referenced by this checkpoint."
                           },
                           "ref": {
                             "type": "string",
@@ -22786,7 +22822,7 @@
             "items": {
               "type": "object",
               "properties": {
-                "sourceStepId": {
+                "sourceCheckpointId": {
                   "type": "string",
                   "pattern": "^[A-Z0-9]{4}$"
                 },
@@ -22846,10 +22882,20 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "criteria": {
+          "rubric": {
             "type": "string",
             "maxLength": 32000,
-            "description": "Optional natural-language evaluation criteria passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+            "description": "Optional natural-language evaluation rubric passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+          },
+          "playbookId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional Playbook UUID whose latest version is applied as review rubric."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 32000,
+            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           }
         },
         "required": [
@@ -22864,10 +22910,20 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "criteria": {
+          "rubric": {
             "type": "string",
             "maxLength": 32000,
-            "description": "Optional natural-language evaluation criteria passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+            "description": "Optional natural-language evaluation rubric passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+          },
+          "playbookId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Optional Playbook UUID whose latest version is applied as review rubric."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 32000,
+            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           }
         },
         "required": [
@@ -23038,7 +23094,7 @@
       "CreateCaseTaskRequest": {
         "type": "object",
         "properties": {
-          "sourceStepId": {
+          "sourceCheckpointId": {
             "type": "string",
             "pattern": "^[A-Z0-9]{4}$"
           },
@@ -23151,7 +23207,7 @@
             "items": {
               "type": "object",
               "properties": {
-                "sourceStepId": {
+                "sourceCheckpointId": {
                   "type": "string",
                   "pattern": "^[A-Z0-9]{4}$"
                 },
@@ -23207,7 +23263,7 @@
       "AppendCaseRecordRequest": {
         "type": "object",
         "properties": {
-          "sourceStepId": {
+          "sourceCheckpointId": {
             "type": "string",
             "pattern": "^[A-Z0-9]{4}$"
           },
@@ -23310,7 +23366,7 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "targetStepId": {
+          "targetCheckpointId": {
             "type": "string",
             "pattern": "^[A-Z0-9]{4}$"
           },
@@ -24045,15 +24101,15 @@
       "ResourceMention": {
         "type": "object",
         "required": [
-          "stepId",
-          "stepIndex",
+          "checkpointId",
+          "checkpointIndex",
           "resourcePosition"
         ],
         "properties": {
-          "stepId": {
+          "checkpointId": {
             "type": "string"
           },
-          "stepIndex": {
+          "checkpointIndex": {
             "type": "integer",
             "minimum": 0
           },
@@ -24909,7 +24965,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "sourceStepId": {
+          "sourceCheckpointId": {
             "type": "string"
           }
         },
@@ -24930,7 +24986,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "targetStepId": {
+          "targetCheckpointId": {
             "type": "string"
           }
         },
@@ -25413,7 +25469,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "sourceStepId": {
+          "sourceCheckpointId": {
             "type": "string"
           },
           "kind": {
@@ -25518,7 +25574,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "sourceStepId": {
+          "sourceCheckpointId": {
             "type": "string"
           },
           "kind": {
@@ -25612,7 +25668,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "targetStepId": {
+          "targetCheckpointId": {
             "type": "string"
           },
           "authorId": {

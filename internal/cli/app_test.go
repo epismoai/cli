@@ -56,9 +56,9 @@ func TestDryRunDoesNotCallAPIForAnyMutationClass(t *testing.T) {
 		{"case", "source", "link", "case-1", "--url", "https://acme.slack.com/archives/C1/p1234567890123456", "--dry-run"},
 		{"case", "source", "unlink", "case-1", "source-1", "--dry-run"},
 		{"case", "source", "refresh", "case-1", "source-1", "--dry-run"},
-		{"playbook", "archive", "playbook-1", "--dry-run"},                                    // dangerous API mutation
-		{"playbook", "create", "--definition", `{"title":"Preview","steps":[]}`, "--dry-run"}, // non-dangerous idempotent API mutation
-		{"playbook", "draft", "save", "playbook-1", "--definition", `{"title":"Draft","steps":[]}`, "--dry-run"},
+		{"playbook", "archive", "playbook-1", "--dry-run"},                                          // dangerous API mutation
+		{"playbook", "create", "--definition", `{"title":"Preview","checkpoints":[]}`, "--dry-run"}, // non-dangerous idempotent API mutation
+		{"playbook", "draft", "save", "playbook-1", "--definition", `{"title":"Draft","checkpoints":[]}`, "--dry-run"},
 		{"team", "create", "--name", "Preview", "--dry-run"},   // API mutation without idempotency support
 		{"workspace", "use", "acme", "--dry-run"},              // local mutation that normally resolves remote state
 		{"login", "--email", "owner@example.com", "--dry-run"}, // auth and local credential mutation
