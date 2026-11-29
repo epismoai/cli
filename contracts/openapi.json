@@ -22884,7 +22884,8 @@
             "type": "string",
             "enum": [
               "create",
-              "dismiss"
+              "dismiss",
+              "reopen"
             ]
           },
           "feedback": {
@@ -22935,7 +22936,8 @@
             "type": "string",
             "enum": [
               "dismiss",
-              "create"
+              "create",
+              "reopen"
             ]
           },
           "feedback": {

@@ -698,3 +698,60 @@ func TestReportScheduleAndWatchRequests(t *testing.T) {
 		})
 	}
 }
+
+func TestReviewActReopen(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		path string
+		body map[string]any
+	}{
+		{
+			name: "case act reopen",
+			args: []string{"review", "case", "act", "case-1", "--review-id", "report-1", "--proposal-id", "proposal-1", "--action", "reopen"},
+			path: "/v1/cases/case-1/reviews/actions",
+			body: map[string]any{"reviewId": "report-1", "proposalId": "proposal-1", "action": "reopen"},
+		},
+		{
+			name: "personal act reopen",
+			args: []string{"review", "personal", "act", "report-1", "--proposal-id", "proposal-1", "--action", "reopen"},
+			path: "/v1/reviews/report-1/actions",
+			body: map[string]any{"proposalId": "proposal-1", "action": "reopen"},
+		},
+		{
+			name: "team act reopen",
+			args: []string{"review", "team", "act", "report-1", "--proposal-id", "proposal-1", "--action", "reopen"},
+			path: "/v1/reviews/report-1/actions",
+			body: map[string]any{"proposalId": "proposal-1", "action": "reopen"},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var gotMethod, gotPath string
+			var gotBody map[string]any
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				gotMethod, gotPath = r.Method, r.URL.Path
+				if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+					t.Error(err)
+				}
+				_, _ = io.WriteString(w, `{"report":{"id":"report-1"}}`)
+			}))
+			defer server.Close()
+			t.Setenv("EPISMO_API_URL", server.URL)
+			t.Setenv("EPISMO_TOKEN", "test-token")
+			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+
+			var stdout, stderr bytes.Buffer
+			if exit := Main(tc.args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+				t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
+			}
+			if gotMethod != http.MethodPost || gotPath != tc.path {
+				t.Fatalf("got %s %s, want POST %s", gotMethod, gotPath, tc.path)
+			}
+			if !reflect.DeepEqual(gotBody, tc.body) {
+				t.Fatalf("got body %#v, want %#v", gotBody, tc.body)
+			}
+		})
+	}
+}
