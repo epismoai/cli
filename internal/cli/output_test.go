@@ -98,10 +98,10 @@ func TestJSONLEmitsOneCompactValuePerLine(t *testing.T) {
 	}
 
 	output.Reset()
-	if err := printResult(&output, map[string]any{"title": "Demo", "steps": []any{}}, globalOptions{Output: "jsonl"}); err != nil {
+	if err := printResult(&output, map[string]any{"title": "Demo", "checkpoints": []any{}}, globalOptions{Output: "jsonl"}); err != nil {
 		t.Fatal(err)
 	}
-	if lines := strings.Split(strings.TrimSpace(output.String()), "\n"); len(lines) != 1 || !strings.Contains(lines[0], `"steps":[]`) {
+	if lines := strings.Split(strings.TrimSpace(output.String()), "\n"); len(lines) != 1 || !strings.Contains(lines[0], `"checkpoints":[]`) {
 		t.Fatalf("non-collection output = %q", output.String())
 	}
 }

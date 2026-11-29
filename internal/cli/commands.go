@@ -70,7 +70,7 @@ func enrichCommands(commands []*command) []*command {
 		"review team get":        {"epismo -w acme review team get TEAM_ID --job-id JOB_ID", "epismo -w acme review team get TEAM_ID --review-id REVIEW_ID"},
 		"review team list":       {"epismo -w acme review team list TEAM_ID --page-size 20"},
 		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
-		"playbook create":        {`epismo playbook create --owner me --definition '{"title":"Onboarding","steps":[]}'`, "epismo playbook create --owner me --request @playbook.json"},
+		"playbook create":        {`epismo playbook create --owner me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --owner me --request @playbook.json"},
 		"case start":             {"epismo case start --owner me --title 'Team invitation design'", "epismo case start --owner me --version-id VERSION_ID"},
 		"case update":            {`epismo case update CASE_ID --input '{"customer":"Acme"}' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --input '{"customer":"Acme"}' --lock-version 1`},
 		"case list":              {"epismo case list --assigned-to me --status open"},
