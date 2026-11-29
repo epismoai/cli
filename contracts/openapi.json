@@ -20493,14 +20493,6 @@
                         "timezone": {
                           "type": "string"
                         },
-                        "nextRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "lastRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
                         "times": {
                           "type": "array",
                           "minItems": 1,
@@ -20526,9 +20518,6 @@
                         "playbookId": {
                           "type": "string",
                           "format": "uuid"
-                        },
-                        "playbookTitle": {
-                          "type": "string"
                         }
                       }
                     }
@@ -20618,14 +20607,6 @@
                         "timezone": {
                           "type": "string"
                         },
-                        "nextRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "lastRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
                         "times": {
                           "type": "array",
                           "minItems": 1,
@@ -20651,9 +20632,6 @@
                         "playbookId": {
                           "type": "string",
                           "format": "uuid"
-                        },
-                        "playbookTitle": {
-                          "type": "string"
                         }
                       }
                     },
@@ -20801,14 +20779,6 @@
                         "timezone": {
                           "type": "string"
                         },
-                        "nextRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "lastRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
                         "times": {
                           "type": "array",
                           "minItems": 1,
@@ -20834,9 +20804,6 @@
                         "playbookId": {
                           "type": "string",
                           "format": "uuid"
-                        },
-                        "playbookTitle": {
-                          "type": "string"
                         }
                       }
                     }
@@ -20935,14 +20902,6 @@
                         "timezone": {
                           "type": "string"
                         },
-                        "nextRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        "lastRunAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        },
                         "times": {
                           "type": "array",
                           "minItems": 1,
@@ -20968,9 +20927,6 @@
                         "playbookId": {
                           "type": "string",
                           "format": "uuid"
-                        },
-                        "playbookTitle": {
-                          "type": "string"
                         }
                       }
                     },
@@ -21228,20 +21184,15 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "rubric": {
+          "instructions": {
             "type": "string",
             "maxLength": 32000,
-            "description": "Optional natural-language evaluation rubric passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           },
           "playbookId": {
             "type": "string",
             "format": "uuid",
             "description": "Optional Playbook UUID whose latest version is applied as review rubric."
-          },
-          "instructions": {
-            "type": "string",
-            "maxLength": 32000,
-            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           }
         },
         "required": [
@@ -22882,20 +22833,15 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "rubric": {
+          "instructions": {
             "type": "string",
             "maxLength": 32000,
-            "description": "Optional natural-language evaluation rubric passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           },
           "playbookId": {
             "type": "string",
             "format": "uuid",
             "description": "Optional Playbook UUID whose latest version is applied as review rubric."
-          },
-          "instructions": {
-            "type": "string",
-            "maxLength": 32000,
-            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           }
         },
         "required": [
@@ -22910,20 +22856,15 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "rubric": {
+          "instructions": {
             "type": "string",
             "maxLength": 32000,
-            "description": "Optional natural-language evaluation rubric passed to Review. Blank or omitted uses the report's normal assessment. At most 32,000 UTF-8 bytes."
+            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           },
           "playbookId": {
             "type": "string",
             "format": "uuid",
             "description": "Optional Playbook UUID whose latest version is applied as review rubric."
-          },
-          "instructions": {
-            "type": "string",
-            "maxLength": 32000,
-            "description": "Optional supplementary review focus or response guidance. At most 32,000 UTF-8 bytes."
           }
         },
         "required": [
@@ -24507,7 +24448,7 @@
           },
           "historical": {
             "type": "boolean",
-            "description": "Superseded evaluations are read-only."
+            "description": "True when a newer report exists for the same subject."
           }
         },
         "additionalProperties": false

@@ -451,7 +451,7 @@ func TestReportListPreservesDeletedHistory(t *testing.T) {
 	}
 }
 
-func TestReportGenerationCriteria(t *testing.T) {
+func TestReportGenerationInstructionsAndPlaybook(t *testing.T) {
 	for _, args := range [][]string{
 		{"review", "case", "run", "case-1"},
 		{"review", "personal", "run"},
@@ -469,12 +469,12 @@ func TestReportGenerationCriteria(t *testing.T) {
 			t.Setenv("EPISMO_API_URL", server.URL)
 			t.Setenv("EPISMO_TOKEN", "test-token")
 			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
-			args = append(args, "--rubric", "Check the release requirements", "--playbook-id", "22222222-2222-4222-8222-222222222222", "--idempotency-key", "11111111-1111-4111-8111-111111111111")
+			args = append(args, "--instructions", "Check the release requirements", "--playbook-id", "22222222-2222-4222-8222-222222222222", "--idempotency-key", "11111111-1111-4111-8111-111111111111")
 			var stdout, stderr bytes.Buffer
 			if exit := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 				t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 			}
-			if body["rubric"] != "Check the release requirements" || body["playbookId"] != "22222222-2222-4222-8222-222222222222" {
+			if body["instructions"] != "Check the release requirements" || body["playbookId"] != "22222222-2222-4222-8222-222222222222" {
 				t.Fatalf("body = %+v", body)
 			}
 		})
@@ -630,7 +630,7 @@ func TestReportScheduleAndWatchRequests(t *testing.T) {
 	}{
 		{
 			name:   "personal schedule set",
-			args:   []string{"review", "personal", "schedule", "set", "--weekdays", "mon,wed,fri", "--times", "09:00,18:00", "--timezone", "UTC", "--instructions", "Focus on blockers", "--rubric", "Flag overdue tasks", "--playbook-id", "22222222-2222-4222-8222-222222222222"},
+			args:   []string{"review", "personal", "schedule", "set", "--weekdays", "mon,wed,fri", "--times", "09:00,18:00", "--timezone", "UTC", "--instructions", "Focus on blockers", "--playbook-id", "22222222-2222-4222-8222-222222222222"},
 			method: http.MethodPut,
 			path:   "/v1/me/reviews/schedule",
 			body: map[string]any{
@@ -638,7 +638,6 @@ func TestReportScheduleAndWatchRequests(t *testing.T) {
 				"times":        []any{"09:00", "18:00"},
 				"timezone":     "UTC",
 				"instructions": "Focus on blockers",
-				"rubric":       "Flag overdue tasks",
 				"playbookId":   "22222222-2222-4222-8222-222222222222",
 			},
 		},

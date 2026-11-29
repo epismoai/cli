@@ -14,7 +14,7 @@ func reviewCommands() []*command {
 		str("--review-id", "reviewId", "saved review UUID; omit for the latest review"))
 	list := apiOperation("review case list", "list review dates, health diagnoses and summaries, newest first; current Case access and owning account apply. Read a full review with review case get --review-id", []string{"case-id"}, http.MethodGet, func(i invocation) string { return reviewEndpoint(i) + "/history" }, requestQuery, false, pagingOptions()...)
 	generate := apiOperation("review case run", "queue an asynchronous case review; requires case editing access. Returns immediately with HTTP 202 Accepted. Poll review case get for status and the committed review", []string{"case-id"}, http.MethodPost, reviewEndpoint, requestBody, true,
-		str("--rubric", "rubric", "optional natural-language evaluation rubric"),
+		str("--instructions", "instructions", "optional supplementary review focus or response guidance"),
 		str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric"))
 	act := apiOperation("review case act", "confirm a latest-review proposal unchanged to create a task, a case with a handoff, a suggestion, or a playbook with its first version; or dismiss with feedback. Review the full proposed contents before confirming; retries use the proposal identity. Superseded unhandled proposals return a conflict; refresh the latest review before acting", []string{"case-id"}, http.MethodPost, actionsEndpoint, requestBody, false,
 		requiredOption(str("--review-id", "reviewId", "saved review UUID owning the proposal")),
@@ -23,7 +23,7 @@ func reviewCommands() []*command {
 		str("--feedback", "feedback", "optional dismissal feedback retained for future reviews"))
 
 	personal := apiOperation("review personal run", "queue a personal review of assigned open cases, assigned open tasks in open cases and managed open suggestions in this billing home; returns HTTP 202 with a job; poll review personal get; uses credits. Data-owner AI policies apply. Prior review feedback is considered; previous review contents and proposal handling history are not model input. Reuse the same idempotency key on retries", nil, http.MethodPost, func(invocation) string { return "/v1/me/reviews" }, requestBody, true,
-		str("--rubric", "rubric", "optional natural-language evaluation rubric"),
+		str("--instructions", "instructions", "optional supplementary review focus or response guidance"),
 		str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric"))
 	personalGet := apiOperation("review personal get", "read the latest personal review and job in this billing home, or select --review-id or --job-id", nil, http.MethodGet, func(invocation) string { return "/v1/me/reviews" }, requestQuery, false,
 		str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID"))
@@ -37,7 +37,6 @@ func reviewCommands() []*command {
 			requiredOption(csv("--times", "times", "comma-separated 24-hour times in 30-minute increments (for example 09:00,12:00,15:00,18:00)")),
 			requiredOption(str("--timezone", "timezone", "IANA timezone identifier (for example Asia/Tokyo or UTC)")),
 			str("--instructions", "instructions", "optional review guidance (omitting or passing an empty value clears saved instructions)"),
-			str("--rubric", "rubric", "optional evaluation rubric (omitting or passing an empty value clears saved rubric)"),
 			str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric (omitting or passing an empty value clears saved playbook)"),
 		}
 	}
@@ -49,7 +48,7 @@ func reviewCommands() []*command {
 		requiredOption(boolOption("--watching", "watching", "true to receive notifications, false to opt out")))
 	teamEndpoint := func(i invocation) string { return "/v1/teams/" + escaped(i.positional(0)) + "/reviews" }
 	teamGenerate := apiOperation("review team run", "queue a review of shared open team work in the active workspace; requires team membership and uses workspace credits. Returns HTTP 202 with a job; poll review team get. Includes open suggestions on team-shared playbooks. Results and proposal handling are shared with current team members. Prior review feedback is considered; previous review contents are not model input", []string{"team-id"}, http.MethodPost, teamEndpoint, requestBody, true,
-		str("--rubric", "rubric", "optional natural-language evaluation rubric"),
+		str("--instructions", "instructions", "optional supplementary review focus or response guidance"),
 		str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric"))
 	teamGet := apiOperation("review team get", "read the latest team review and job, or select --review-id or --job-id; requires current team membership. Saved text remains readable after source changes", []string{"team-id"}, http.MethodGet, teamEndpoint, requestQuery, false, str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID"))
 	teamList := apiOperation("review team list", "list team review summaries, newest first; requires current team membership in the active workspace", []string{"team-id"}, http.MethodGet, func(i invocation) string { return teamEndpoint(i) + "/history" }, requestQuery, false, pagingOptions()...)
