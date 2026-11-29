@@ -10,16 +10,16 @@ func reviewCommands() []*command {
 	reviewEndpoint := func(i invocation) string { return caseEndpoint(i) + "/reviews" }
 	actionsEndpoint := func(i invocation) string { return reviewEndpoint(i) + "/actions" }
 
-	get := apiOperation("review case get", "read the latest saved review and job state, or a selected review with --review-id; superseded reviews are read-only. Requires current Case access and never calls AI", []string{"case-id"}, http.MethodGet, reviewEndpoint, requestQuery, false,
+	get := apiOperation("review case get", "read the latest saved review and job state, or a selected review with --review-id. Requires current Case access and never calls AI", []string{"case-id"}, http.MethodGet, reviewEndpoint, requestQuery, false,
 		str("--review-id", "reviewId", "saved review UUID; omit for the latest review"))
 	list := apiOperation("review case list", "list review dates, health diagnoses and summaries, newest first; current Case access and owning account apply. Read a full review with review case get --review-id", []string{"case-id"}, http.MethodGet, func(i invocation) string { return reviewEndpoint(i) + "/history" }, requestQuery, false, pagingOptions()...)
 	generate := apiOperation("review case run", "queue an asynchronous case review; requires case editing access. Returns immediately with HTTP 202 Accepted. Poll review case get for status and the committed review", []string{"case-id"}, http.MethodPost, reviewEndpoint, requestBody, true,
 		str("--instructions", "instructions", "optional supplementary review focus or response guidance"),
 		str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric"))
-	act := apiOperation("review case act", "confirm a latest-review proposal unchanged to create a task, a case with a handoff, a suggestion, or a playbook with its first version; or dismiss with feedback. Review the full proposed contents before confirming; retries use the proposal identity. Superseded unhandled proposals return a conflict; refresh the latest review before acting", []string{"case-id"}, http.MethodPost, actionsEndpoint, requestBody, false,
+	act := apiOperation("review case act", "confirm a saved review proposal unchanged to create a task, a case with a handoff, a suggestion, or a playbook with its first version; dismiss with feedback; or reopen a dismissed proposal. Review the full proposed contents before confirming; retries use the proposal identity", []string{"case-id"}, http.MethodPost, actionsEndpoint, requestBody, false,
 		requiredOption(str("--review-id", "reviewId", "saved review UUID owning the proposal")),
 		requiredOption(str("--proposal-id", "proposalId", "proposal UUID within the review")),
-		requiredOption(choice("--action", "action", "action to take", "create", "dismiss")),
+		requiredOption(choice("--action", "action", "action to take", "create", "dismiss", "reopen")),
 		str("--feedback", "feedback", "optional dismissal feedback retained for future reviews"))
 
 	personal := apiOperation("review personal run", "queue a personal review of assigned open cases, assigned open tasks in open cases and managed open suggestions in this billing home; returns HTTP 202 with a job; poll review personal get; uses credits. Data-owner AI policies apply. Prior review feedback is considered; previous review contents and proposal handling history are not model input. Reuse the same idempotency key on retries", nil, http.MethodPost, func(invocation) string { return "/v1/me/reviews" }, requestBody, true,
@@ -29,8 +29,8 @@ func reviewCommands() []*command {
 		str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID"))
 	personalList := apiOperation("review personal list", "list personal review dates, health diagnoses and summaries, newest first; read a full review with review personal get --review-id", nil, http.MethodGet, func(invocation) string { return "/v1/me/reviews/history" }, requestQuery, false, pagingOptions()...)
 
-	personalAct := apiOperation("review personal act", "confirm a saved proposal to create work, or dismiss it; review the proposed content before confirming", []string{"review-id"}, http.MethodPost, func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) + "/actions" }, requestBody, false,
-		requiredOption(str("--proposal-id", "proposalId", "proposal UUID within the review")), requiredOption(choice("--action", "action", "action to take", "create", "dismiss")), str("--feedback", "feedback", "optional dismissal feedback"))
+	personalAct := apiOperation("review personal act", "confirm a saved proposal to create work, dismiss it, or reopen a dismissed proposal; review the proposed content before confirming", []string{"review-id"}, http.MethodPost, func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) + "/actions" }, requestBody, false,
+		requiredOption(str("--proposal-id", "proposalId", "proposal UUID within the review")), requiredOption(choice("--action", "action", "action to take", "create", "dismiss", "reopen")), str("--feedback", "feedback", "optional dismissal feedback"))
 	scheduleOptions := func() []optionSpec {
 		return []optionSpec{
 			requiredOption(csv("--weekdays", "weekdays", "comma-separated days of week (0=Sunday..6=Saturday or sun..sat, for example mon,wed,fri)")),
@@ -52,8 +52,8 @@ func reviewCommands() []*command {
 		str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric"))
 	teamGet := apiOperation("review team get", "read the latest team review and job, or select --review-id or --job-id; requires current team membership. Saved text remains readable after source changes", []string{"team-id"}, http.MethodGet, teamEndpoint, requestQuery, false, str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID"))
 	teamList := apiOperation("review team list", "list team review summaries, newest first; requires current team membership in the active workspace", []string{"team-id"}, http.MethodGet, func(i invocation) string { return teamEndpoint(i) + "/history" }, requestQuery, false, pagingOptions()...)
-	teamAct := apiOperation("review team act", "confirm a saved team proposal to create work, or dismiss it; requires current team membership and live destination permissions. Handling is shared. New cases and playbooks retain restricted creator access", []string{"review-id"}, http.MethodPost, func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) + "/actions" }, requestBody, false,
-		requiredOption(str("--proposal-id", "proposalId", "proposal UUID within the review")), requiredOption(choice("--action", "action", "action to take", "create", "dismiss")), str("--feedback", "feedback", "optional dismissal feedback"))
+	teamAct := apiOperation("review team act", "confirm a saved team proposal to create work, dismiss it, or reopen a dismissed proposal; requires current team membership and live destination permissions. Handling is shared. New cases and playbooks retain restricted creator access", []string{"review-id"}, http.MethodPost, func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) + "/actions" }, requestBody, false,
+		requiredOption(str("--proposal-id", "proposalId", "proposal UUID within the review")), requiredOption(choice("--action", "action", "action to take", "create", "dismiss", "reopen")), str("--feedback", "feedback", "optional dismissal feedback"))
 	teamScheduleGet := apiOperation("review team schedule get", "read the periodic schedule for a team review; requires team membership", []string{"team-id"}, http.MethodGet, func(i invocation) string { return teamEndpoint(i) + "/schedule" }, requestQuery, false)
 	teamScheduleSet := apiOperation("review team schedule set", "create or update the periodic schedule for a team review; requires team membership", []string{"team-id"}, http.MethodPut, func(i invocation) string { return teamEndpoint(i) + "/schedule" }, requestBody, false, scheduleOptions()...)
 	teamScheduleDelete := apiOperation("review team schedule delete", "delete the periodic schedule for a team review; requires team membership", []string{"team-id"}, http.MethodDelete, func(i invocation) string { return teamEndpoint(i) + "/schedule" }, requestNone, false)
