@@ -50,6 +50,20 @@ func buildCommands() []*command {
 			str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)"),
 		),
 	)
+	findingScope := str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)")
+	findingPaging := pagingOptions()
+	findingPaging[0].Field = "page_size"
+	commands = append(commands,
+		apiOperation("finding list", "list active review findings in an authorized scope", nil, http.MethodGet, func(invocation) string {
+			return "/v1/findings"
+		}, requestQuery, false, append(findingPaging, findingScope, str("--run-id", "run_id", "filter by originating review run UUID"))...),
+		apiOperation("finding graph get", "get the Finding Graph and supporting findings for an authorized scope", nil, http.MethodGet, func(invocation) string {
+			return "/v1/findings/graph"
+		}, requestQuery, false, findingScope),
+		apiOperation("finding delete", "remove a finding from active use", []string{"finding-id"}, http.MethodDelete, func(i invocation) string {
+			return "/v1/findings/" + escaped(i.positional(0))
+		}, requestQuery, false, findingScope),
+	)
 	commands = append(commands, caseHandoffCommands()...)
 	commands = append(commands, caseTaskCommands()...)
 	commands = append(commands, caseRecordCommands()...)

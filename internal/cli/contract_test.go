@@ -47,6 +47,9 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"memory create":                   {"post", "/v1/memories"},
 		"memory update":                   {"patch", "/v1/memories/{memoryId}"},
 		"memory delete":                   {"delete", "/v1/memories/{memoryId}"},
+		"finding list":                    {"get", "/v1/findings"},
+		"finding graph get":               {"get", "/v1/findings/graph"},
+		"finding delete":                  {"delete", "/v1/findings/{findingId}"},
 		"workspace list":                  {"get", "/v1/workspaces"},
 		"workspace use":                   {"get", "/v1/workspaces"},
 		"workspace create":                {"post", "/v1/workspaces"},
@@ -229,6 +232,8 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 func TestQueryCommandOptionsMatchOpenAPI(t *testing.T) {
 	contract := readOpenAPIContract(t)
 	routes := map[string]string{
+		"finding list":                 "/v1/findings",
+		"finding graph get":            "/v1/findings/graph",
 		"review personal get":          "/v1/me/reviews",
 		"review personal list":         "/v1/me/reviews/history",
 		"review case get":              "/v1/cases/{caseId}/reviews",

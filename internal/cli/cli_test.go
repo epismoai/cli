@@ -81,7 +81,7 @@ func TestRefreshRaceAdoptsCredentialsWrittenByAnotherProcess(t *testing.T) {
 
 func TestCommandSurface(t *testing.T) {
 	expected := strings.Fields(`
-		login logout whoami update completion doctor examples docs memory/list memory/create memory/update memory/delete
+		login logout whoami update completion doctor examples docs memory/list memory/create memory/update memory/delete finding/list finding/graph/get finding/delete
 		workspace/list workspace/current workspace/use workspace/clear workspace/create workspace/checkout workspace/update workspace/member/list workspace/member/upsert workspace/member/invite workspace/member/delete workspace/member/handover workspace/invitation/revoke
 		team/invite team/invitation/list team/invitation/revoke team/invitation/get team/invitation/accept team/disconnect team/list team/create team/update team/member/list team/member/add team/member/update team/member/delete
 		credit/balance credit/checkout token/create token/list token/revoke
@@ -129,6 +129,51 @@ func TestMemoryListRequest(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), "Review handoffs") {
 		t.Fatalf("missing memory in %s", stdout.String())
+	}
+}
+
+func TestFindingCommandsUseScopedAPI(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		if got := request.Header.Get("Authorization"); got != "Bearer test-token" {
+			t.Errorf("authorization = %q", got)
+		}
+		switch request.Method + " " + request.URL.RequestURI() {
+		case "GET /v1/findings?page_size=1&run_id=run-id&scope_id=team-id":
+			_, _ = io.WriteString(w, `{"findings":[{"id":"first-finding"}],"next_cursor":"page-2"}`)
+		case "GET /v1/findings?cursor=page-2&page_size=1&run_id=run-id&scope_id=team-id":
+			_, _ = io.WriteString(w, `{"findings":[{"id":"second-finding"}]}`)
+		case "GET /v1/findings/graph?scope_id=team-id":
+			_, _ = io.WriteString(w, `{"scope_id":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
+		case "DELETE /v1/findings/first-finding?scope_id=team-id":
+			_, _ = io.WriteString(w, `{}`)
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL.RequestURI())
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+
+	for _, tc := range []struct {
+		args   []string
+		output []string
+	}{
+		{[]string{"finding", "list", "--run-id", "run-id", "--page-size", "1", "--all", "--limit", "2"}, []string{"first-finding", "second-finding"}},
+		{[]string{"finding", "graph", "get"}, []string{"test-node"}},
+		{[]string{"finding", "delete", "first-finding"}, nil},
+	} {
+		args := append(tc.args, "--scope-id", "team-id")
+		var stdout, stderr bytes.Buffer
+		if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+			t.Fatalf("%v: exit = %d, stderr = %s", args, code, stderr.String())
+		}
+		for _, expected := range tc.output {
+			if !strings.Contains(stdout.String(), expected) {
+				t.Errorf("%v: missing %q in %s", args, expected, stdout.String())
+			}
+		}
 	}
 }
 
