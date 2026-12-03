@@ -253,7 +253,7 @@ func taskCommands() []*command {
 		if err != nil {
 			return nil, err
 		}
-		return pagedRequest(a, http.MethodGet, "/v1/tasks", ctx, payload)
+		return pagedRequest(a, http.MethodGet, "/v1/tasks", ctx, payload, "pageSize")
 	}}
 	details := caseTaskDetailCommands()
 	return []*command{create, list, commandAlias(details[0], "task get"), commandAlias(details[1], "task update"), commandAlias(details[2], "task set status")}

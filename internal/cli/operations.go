@@ -177,7 +177,14 @@ func apiOperationScoped(path, summary string, args []string, method string, endp
 		requestPath := endpoint(inv)
 		var body any
 		if mode == requestQuery {
-			return pagedRequest(a, method, requestPath, ctx, payload)
+			pageSizeField := "pageSize"
+			for _, option := range options {
+				if option.Name == "--page-size" {
+					pageSizeField = option.Field
+					break
+				}
+			}
+			return pagedRequest(a, method, requestPath, ctx, payload, pageSizeField)
 		} else if mode == requestBody {
 			body = payload
 		}
@@ -209,7 +216,7 @@ func requestMethodDryRun(method string) bool {
 	}
 }
 
-func pagedRequest(a *app, method, path string, ctx executionContext, payload map[string]any) (map[string]any, error) {
+func pagedRequest(a *app, method, path string, ctx executionContext, payload map[string]any, pageSizeField string) (map[string]any, error) {
 	all, hasFlagAll := payload["_all"].(bool)
 	if !hasFlagAll {
 		all, _ = payload["all"].(bool)
@@ -224,11 +231,11 @@ func pagedRequest(a *app, method, path string, ctx executionContext, payload map
 	delete(payload, "limit")
 	pageSize := 0
 	if limit > 0 {
-		pageSize, _ = exactInteger(payload["pageSize"])
+		pageSize, _ = exactInteger(payload[pageSizeField])
 		if pageSize <= 0 || pageSize > limit {
 			pageSize = min(limit, 100)
 		}
-		payload["pageSize"] = pageSize
+		payload[pageSizeField] = pageSize
 	}
 	result, err := a.client.request(method, withWorkspace(queryString(path, payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
 	if err != nil {
@@ -248,7 +255,7 @@ func pagedRequest(a *app, method, path string, ctx executionContext, payload map
 	}
 	for cursor := responseCursor(result); cursor != ""; cursor = responseCursor(result) {
 		if limit > 0 {
-			payload["pageSize"] = min(pageSize, limit-len(items))
+			payload[pageSizeField] = min(pageSize, limit-len(items))
 		}
 		payload["cursor"] = cursor
 		next, nextErr := a.client.request(method, withWorkspace(queryString(path, payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
@@ -284,6 +291,7 @@ func responseItems(response map[string]any) (string, []any) {
 		"suggestions",
 		"aliases",
 		"tokens",
+		"findings",
 	} {
 		if items, ok := response[key].([]any); ok {
 			return key, items
