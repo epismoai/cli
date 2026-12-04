@@ -15,11 +15,13 @@ func playbookCommands() []*command {
 	copy := apiOperation("playbook copy", "create an independent copy of a readable published version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/copies" }, requestBody, true, requiredOption(str("--source-version-id", "sourceVersionId", "published version to copy")), ownerOption(), str("--title", "title", "optional title for the copy"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
 	copies := apiOperation("playbook copies list", "list readable independent copies", []string{"playbook-id"}, http.MethodGet, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/copies" }, requestQuery, false, page...)
 	get := &command{Path: "playbook get", Summary: "get a playbook and its latest immutable version", Args: []string{"playbook-id-or-ref"}, Run: func(a *app, inv invocation) (any, error) {
-		ctx, err := a.publicReadContext()
-		if err != nil {
-			return nil, err
+		id := strings.TrimSpace(inv.positional(0))
+		readContext := a.publicReadContext
+		lower := strings.ToLower(id)
+		if strings.HasPrefix(lower, "pb:") || strings.HasPrefix(lower, "playbook:") {
+			readContext = a.context
 		}
-		id, err := resolvePlaybookID(a, ctx, inv.positional(0))
+		ctx, err := readContext()
 		if err != nil {
 			return nil, err
 		}
@@ -114,7 +116,7 @@ func addAliasOwner(a *app, ctx executionContext, payload map[string]any) error {
 
 func caseCommands() []*command {
 	start := apiOperation("case start", "start a research, implementation, planning, or review effort; omit --version-id without a playbook. Reuse an existing case for the same goal, then save context with case record append", nil, http.MethodPost, staticEndpoint("/v1/cases"), requestBody, true, ownerOption(), str("--version-id", "versionId", "playbook version ID"), str("--title", "title", "case title"), object("--input", "input", "case input JSON object"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
-	get := publicApiOperation("case get", "read saved case context before continuing; pass the case code (for example PANDA-317) or UUID. Check goals, constraints, decisions, artifacts, and next steps. Work readers receive the latest full review and review job; use case review list for history. Public cases return published content without login; this does not restore an agent session", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, requestNone)
+	get := publicApiOperation("case get", "read saved case context before continuing; pass the case code (for example PANDA-317) or UUID. Check goals, constraints, decisions, artifacts, and next steps. Work readers receive the latest full review and review job; use review list --case-id for history. Public cases return published content without login; this does not restore an agent session", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, requestNone)
 	list := publicApiOperation("case list", "find readable cases, including public cases without login, most recently updated first; match the intended goal before case get", nil, http.MethodGet, staticEndpoint("/v1/cases"), requestQuery, append(pagingOptions(), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable cases", "only_me", "shared", "anyone"), str("--playbook-id", "playbookId", "only cases started from this playbook"), boolOption("--archived", "archived", "list archived cases for restore or deletion"), str("--assigned-to", "assignedTo", "only cases assigned to this account"), choice("--status", "status", "case status", "open", "completed", "cancelled"))...)
 	accessGet := apiOperation("case access get", "get a case's visibility and viewer/editor grants", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/access" }, requestNone, false)
 	transfer := lockedMutation("case transfer", "change the owning person or Team while preserving additional sharing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/transfer" }, ownerOption())
@@ -213,7 +215,7 @@ func caseTaskDetailCommands() []*command {
 }
 
 func caseRecordCommands() []*command {
-	appendRecord := apiOperation("case record append", "save decisions, findings, feedback, or continuation context in an open case. kind is closed: note (commentary, an assessment, or a handoff), output (a durable deliverable), or agreement (a shared decision or commitment). activity is server-only. Use case review run for an on-demand Epismo AI evaluation; it saves a review. Include goal, constraints, agreed decisions versus proposals, open questions, artifact references, and next step as relevant. Do not save secrets or raw transcripts", []string{"case-id"}, http.MethodPost, func(i invocation) string {
+	appendRecord := apiOperation("case record append", "save decisions, findings, feedback, or continuation context in an open case. kind is closed: note (commentary, an assessment, or a handoff), output (a durable deliverable), or agreement (a shared decision or commitment). activity is server-only. Use review run --case-id for an on-demand Epismo AI evaluation; it saves a review. Include goal, constraints, agreed decisions versus proposals, open questions, artifact references, and next step as relevant. Do not save secrets or raw transcripts", []string{"case-id"}, http.MethodPost, func(i invocation) string {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/records"
 	}, requestBody, true, str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
 	listOptions := append(pagingOptions(), choice("--scope", "scope", "handoff scope", "self", "ancestors", "descendants", "neighbors", "connected"), str("--task-id", "taskId", "task ID"), str("--created-by", "createdBy", "creator Account ID or me"), csv("--kinds", "kinds", "comma-separated record kinds (note, output, activity, agreement)"), csv("--origins", "origins", "comma-separated origins"), defaultOption(choice("--order", "order", "sort order", "asc", "desc"), "desc"))

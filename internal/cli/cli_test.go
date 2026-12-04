@@ -87,8 +87,9 @@ func TestCommandSurface(t *testing.T) {
 		credit/balance credit/checkout token/create token/list token/revoke
 		case/transfer case/start case/get case/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff case/handoff/remove case/handoff/delete case/handoff/graph/get case/handoff/graph case/handoff/candidates/list case/handoff/candidate/list case/close case/reopen case/archive case/restore case/delete
 		case/task/create case/task/list case/task/get case/task/update case/task/set/status case/record/append case/record/list case/record/update case/record/delete
-		case/review/get case/review/list case/review/run case/review/act review/feedback/create review/feedback/list review/feedback/delete
-		review/delete review/cancel review/case/get review/case/list review/case/run review/case/act review/personal/run review/personal/get review/personal/list review/personal/act review/personal/schedule/get review/personal/schedule/set review/personal/schedule/delete review/personal/watch/get review/personal/watch/set review/team/run review/team/get review/team/list review/team/act review/team/schedule/get review/team/schedule/set review/team/schedule/delete review/team/watch/get review/team/watch/set
+		review/feedback/create review/feedback/list review/feedback/delete
+		review/get review/list review/run review/act review/schedule/get review/schedule/set review/schedule/delete review/watch/get review/watch/set
+		review/delete review/cancel
 		case/source/link case/source/unlink case/source/refresh case/source/get
 		record/append record/list record/update record/delete
 		task/create task/list task/get task/update task/set/status
@@ -174,6 +175,30 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 				t.Errorf("%v: missing %q in %s", args, expected, stdout.String())
 			}
 		}
+	}
+}
+
+func TestPlaybookGetByAliasUsesOneRequest(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/playbooks/pb:owner/example" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.WriteString(w, `{"playbook":{"id":"example"}}`)
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+	var stdout, stderr bytes.Buffer
+	if code := Main([]string{"playbook", "get", "pb:owner/example"}, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
+	}
+	if calls != 1 {
+		t.Fatalf("requests = %d, want 1", calls)
 	}
 }
 
