@@ -20,9 +20,9 @@ func TestCaseReportHistoryRequests(t *testing.T) {
 		response  string
 		resultKey string
 	}{
-		{"history page", []string{"review", "list", "--case-id", "case-1", "--page-size", "2", "--cursor", "older+/=?"}, "/v1/reviews/saved/history", map[string]string{"caseId": "case-1", "pageSize": "2", "cursor": "older+/=?"}, `{"reports":[{"id":"old","summary":"Past review"}],"nextCursor":"next"}`, "reports"},
-		{"selected review", []string{"review", "get", "--review-id", "old-report"}, "/v1/reviews/saved", map[string]string{"reviewId": "old-report"}, `{"report":{"id":"old-report","content":"Full historical review"},"historical":true}`, "historical"},
-		{"job status", []string{"review", "get", "--job-id", "job-1"}, "/v1/reviews/saved", map[string]string{"jobId": "job-1"}, `{"job":{"id":"job-1","status":"queued"}}`, "job"},
+		{"history page", []string{"review", "list", "--case-id", "case-1", "--page-size", "2", "--cursor", "older+/=?"}, "/v1/reports", map[string]string{"caseId": "case-1", "pageSize": "2", "cursor": "older+/=?"}, `{"reports":[{"id":"old","summary":"Past review"}],"nextCursor":"next"}`, "reports"},
+		{"selected review", []string{"review", "get", "--review-id", "old-report"}, "/v1/reports/old-report", nil, `{"report":{"id":"old-report","content":"Full historical review"},"historical":true}`, "historical"},
+		{"job status", []string{"review", "get", "--job-id", "job-1"}, "/v1/reports/jobs/job-1", nil, `{"job":{"id":"job-1","status":"queued"}}`, "job"},
 		{"case detail includes latest review", []string{"case", "get", "case-1"}, "/v1/cases/case-1", map[string]string{}, `{"case":{"id":"case-1"},"report":{"id":"latest","content":"Full latest review"},"reportJob":{"id":"job","status":"complete"}}`, "report"},
 	}
 	for _, tt := range tests {
@@ -79,7 +79,7 @@ func TestPersonalReportRequest(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.Method != http.MethodPost || r.URL.Path != "/v1/reviews/saved" {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/reports/jobs" {
 			t.Errorf("request: %s %s", r.Method, r.URL.Path)
 		}
 		if r.Header.Get("Authorization") != "Bearer test-token" {
@@ -121,17 +121,17 @@ func TestPersonalReportRequest(t *testing.T) {
 
 func TestPersonalReportGetRequests(t *testing.T) {
 	for _, test := range []struct {
-		name, flag, field, id string
+		name, flag, id, path string
 	}{
-		{name: "latest"},
-		{name: "saved review", flag: "--review-id", field: "reviewId", id: "report-1"},
-		{name: "generation job", flag: "--job-id", field: "jobId", id: "job-1"},
+		{name: "latest", path: "/v1/reports/latest"},
+		{name: "saved review", flag: "--review-id", id: "report-1", path: "/v1/reports/report-1"},
+		{name: "generation job", flag: "--job-id", id: "job-1", path: "/v1/reports/jobs/job-1"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls++
-				if r.Method != http.MethodGet || r.URL.Path != "/v1/reviews/saved" {
+				if r.Method != http.MethodGet || r.URL.Path != test.path {
 					t.Errorf("request: %s %s", r.Method, r.URL.Path)
 				}
 				if r.Header.Get("Authorization") != "Bearer test-token" {
@@ -141,7 +141,7 @@ func TestPersonalReportGetRequests(t *testing.T) {
 					if len(r.URL.Query()) != 1 || r.URL.Query().Get("personal") != "true" {
 						t.Errorf("unexpected query: %s", r.URL.RawQuery)
 					}
-				} else if len(r.URL.Query()) != 1 || r.URL.Query().Get(test.field) != test.id {
+				} else if r.URL.RawQuery != "" {
 					t.Errorf("query: %s", r.URL.RawQuery)
 				}
 				_, _ = io.WriteString(w, `{"report":{"id":"report-1","health":"unknown","summary":"Progress cannot be established from current evidence."},"job":{"id":"job-1","status":"complete"},"historical":false}`)
@@ -180,7 +180,7 @@ func TestPersonalReportHistoryRequest(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.Method != http.MethodGet || r.URL.Path != "/v1/reviews/saved/history" {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/reports" {
 			t.Errorf("request: %s %s", r.Method, r.URL.Path)
 		}
 		if r.URL.Query().Get("personal") != "true" || r.URL.Query().Get("pageSize") != "10" || r.URL.Query().Get("cursor") != "cursor-1" {
@@ -214,7 +214,7 @@ func TestPersonalReportActRequest(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.Method != http.MethodPost || r.URL.Path != "/v1/reviews/report-1/actions" {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/reports/report-1/actions" {
 			t.Errorf("request: %s %s", r.Method, r.URL.Path)
 		}
 		var body map[string]any
@@ -245,21 +245,21 @@ func TestTeamReportRequests(t *testing.T) {
 		verb, method, suffix string
 		flags                []string
 	}{
-		{"run", http.MethodPost, "", []string{"--idempotency-key", "11111111-1111-4111-8111-111111111111"}},
-		{"get", http.MethodGet, "", []string{"--job-id", "job-1"}},
-		{"list", http.MethodGet, "/history", []string{"--page-size", "5", "--cursor", "older"}},
+		{"run", http.MethodPost, "/jobs", []string{"--idempotency-key", "11111111-1111-4111-8111-111111111111"}},
+		{"get", http.MethodGet, "/jobs/job-1", []string{"--job-id", "job-1"}},
+		{"list", http.MethodGet, "", []string{"--page-size", "5", "--cursor", "older"}},
 	} {
 		t.Run(tc.verb, func(t *testing.T) {
 			calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls++
-				if r.Method != tc.method || r.URL.Path != "/v1/reviews/saved"+tc.suffix {
+				if r.Method != tc.method || r.URL.Path != "/v1/reports"+tc.suffix {
 					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 				}
 				if r.Header.Get("Authorization") != "Bearer test-token" {
 					t.Error("missing authentication")
 				}
-				if tc.verb == "get" && r.URL.Query().Get("jobId") != "job-1" {
+				if tc.verb == "get" && r.URL.RawQuery != "" {
 					t.Errorf("query=%s", r.URL.RawQuery)
 				}
 				if tc.verb == "list" && (r.URL.Query().Get("teamId") != "team-1" || r.URL.Query().Get("pageSize") != "5" || r.URL.Query().Get("cursor") != "older") {
@@ -319,7 +319,7 @@ func TestReportDeleteUsesSharedEndpoint(t *testing.T) {
 	if exit := Main([]string{"review", "delete", "report-1", "--yes"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
-	if method != http.MethodDelete || path != "/v1/reviews/report-1" {
+	if method != http.MethodDelete || path != "/v1/reports/report-1" {
 		t.Fatalf("request: %s %s", method, path)
 	}
 }
@@ -502,7 +502,7 @@ func TestReportCancelRequest(t *testing.T) {
 	if exit := Main([]string{"review", "cancel", "job-1"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
-	if method != http.MethodPost || path != "/v1/reviews/jobs/job-1/cancel" {
+	if method != http.MethodPost || path != "/v1/reports/jobs/job-1/cancel" {
 		t.Fatalf("got %s %s", method, path)
 	}
 	if !strings.Contains(stdout.String(), `"cancelled"`) {
@@ -521,7 +521,7 @@ func TestReportScheduleAndWatchRequests(t *testing.T) {
 			name:   "personal schedule set",
 			args:   []string{"review", "schedule", "set", "--personal", "--weekdays", "mon,wed,fri", "--times", "09:00,18:00", "--timezone", "UTC", "--instructions", "Focus on blockers", "--playbook-id", "22222222-2222-4222-8222-222222222222"},
 			method: http.MethodPut,
-			path:   "/v1/reviews/saved/schedule",
+			path:   "/v1/reports/schedule",
 			body: map[string]any{
 				"personal":     true,
 				"weekdays":     []any{"mon", "wed", "fri"},
@@ -535,7 +535,7 @@ func TestReportScheduleAndWatchRequests(t *testing.T) {
 			name:   "team schedule set",
 			args:   []string{"review", "schedule", "set", "--team-id", "team-1", "--weekdays", "1,5", "--times", "09:00", "--timezone", "Asia/Tokyo", "--instructions", "Summarize risks"},
 			method: http.MethodPut,
-			path:   "/v1/reviews/saved/schedule",
+			path:   "/v1/reports/schedule",
 			body: map[string]any{
 				"teamId":       "team-1",
 				"weekdays":     []any{"1", "5"},
@@ -548,14 +548,14 @@ func TestReportScheduleAndWatchRequests(t *testing.T) {
 			name:   "personal watch set",
 			args:   []string{"review", "watch", "set", "--personal", "--watching=true"},
 			method: http.MethodPut,
-			path:   "/v1/reviews/saved/watch",
+			path:   "/v1/reports/watch",
 			body:   map[string]any{"personal": true, "watching": true},
 		},
 		{
 			name:   "team watch set",
 			args:   []string{"review", "watch", "set", "--team-id", "team-1", "--watching=false"},
 			method: http.MethodPut,
-			path:   "/v1/reviews/saved/watch",
+			path:   "/v1/reports/watch",
 			body:   map[string]any{"teamId": "team-1", "watching": false},
 		},
 	}
@@ -596,16 +596,17 @@ func TestUnifiedReviewRequests(t *testing.T) {
 		args                      []string
 		body                      map[string]any
 	}{
-		{"poll", http.MethodGet, "/v1/reviews/saved", "jobId=job-1", []string{"get", "--job-id", "job-1"}, nil},
-		{"saved", http.MethodGet, "/v1/reviews/saved", "reviewId=review-1", []string{"get", "--review-id", "review-1"}, nil},
-		{"personal latest", http.MethodGet, "/v1/reviews/saved", "personal=true", []string{"get", "--personal"}, nil},
-		{"all history", http.MethodGet, "/v1/reviews/saved/history", "", []string{"list"}, nil},
-		{"case history", http.MethodGet, "/v1/reviews/saved/history", "caseId=case-1&pageSize=20", []string{"list", "--case-id", "case-1", "--page-size", "20"}, nil},
-		{"personal generation", http.MethodPost, "/v1/reviews/saved", "", []string{"run", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"personal": true, "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},
-		{"case proposal", http.MethodPost, "/v1/reviews/review-1/actions", "", []string{"act", "review-1", "--proposal-id", "proposal-1", "--action", "reopen"}, map[string]any{"proposalId": "proposal-1", "action": "reopen"}},
-		{"team schedule", http.MethodGet, "/v1/reviews/saved/schedule", "teamId=team-1", []string{"schedule", "get", "--team-id", "team-1"}, nil},
-		{"personal schedule delete", http.MethodDelete, "/v1/reviews/saved/schedule", "personal=true", []string{"schedule", "delete", "--personal"}, nil},
-		{"team watch", http.MethodPut, "/v1/reviews/saved/watch", "", []string{"watch", "set", "--team-id", "team-1", "--watching=false"}, map[string]any{"teamId": "team-1", "watching": false}},
+		{"poll", http.MethodGet, "/v1/reports/jobs/job-1", "", []string{"get", "--job-id", "job-1"}, nil},
+		{"saved", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--review-id", "review-1"}, nil},
+		{"saved from JSON", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--request", `{"review_id":"review-1"}`}, nil},
+		{"personal latest", http.MethodGet, "/v1/reports/latest", "personal=true", []string{"get", "--personal"}, nil},
+		{"all history", http.MethodGet, "/v1/reports", "", []string{"list"}, nil},
+		{"case history", http.MethodGet, "/v1/reports", "caseId=case-1&pageSize=20", []string{"list", "--case-id", "case-1", "--page-size", "20"}, nil},
+		{"personal generation", http.MethodPost, "/v1/reports/jobs", "", []string{"run", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"personal": true, "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},
+		{"case proposal", http.MethodPost, "/v1/reports/review-1/actions", "", []string{"act", "review-1", "--proposal-id", "proposal-1", "--action", "reopen"}, map[string]any{"proposalId": "proposal-1", "action": "reopen"}},
+		{"team schedule", http.MethodGet, "/v1/reports/schedule", "teamId=team-1", []string{"schedule", "get", "--team-id", "team-1"}, nil},
+		{"personal schedule delete", http.MethodDelete, "/v1/reports/schedule", "personal=true", []string{"schedule", "delete", "--personal"}, nil},
+		{"team watch", http.MethodPut, "/v1/reports/watch", "", []string{"watch", "set", "--team-id", "team-1", "--watching=false"}, map[string]any{"teamId": "team-1", "watching": false}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

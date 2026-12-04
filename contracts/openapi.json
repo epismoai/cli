@@ -15264,13 +15264,13 @@
         }
       }
     },
-    "/v1/reviews/saved": {
+    "/v1/reports/latest": {
       "get": {
-        "operationId": "getSavedReview",
+        "operationId": "getLatestReport",
         "tags": [
           "reports"
         ],
-        "summary": "Get a saved review or poll a review job",
+        "summary": "Get the latest report for a target",
         "parameters": [
           {
             "name": "workspaceId",
@@ -15278,24 +15278,6 @@
             "required": false,
             "schema": {
               "type": "string"
-            }
-          },
-          {
-            "name": "reviewId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "jobId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
             }
           },
           {
@@ -15438,10 +15420,12 @@
             }
           }
         },
-        "description": "Specify exactly one of reviewId, jobId, personal, caseId, or teamId. Job polling is free and returns the requested job and its saved review when available."
-      },
+        "description": "Specify exactly one of personal, caseId, or teamId."
+      }
+    },
+    "/v1/reports/jobs": {
       "post": {
-        "operationId": "runSavedReview",
+        "operationId": "createReportJob",
         "tags": [
           "reports"
         ],
@@ -15631,9 +15615,409 @@
         "description": "Select exactly one target using personal, caseId, or teamId. The response contains the job ID."
       }
     },
-    "/v1/reviews/saved/history": {
+    "/v1/reports/jobs/{jobId}": {
       "get": {
-        "operationId": "listSavedReviews",
+        "operationId": "getReportJob",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get a report generation job by ID",
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Polling is free and returns the requested job and its saved report when available."
+      }
+    },
+    "/v1/reports/{reportId}": {
+      "get": {
+        "operationId": "getReport",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get a report by ID",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns the full saved report."
+      },
+      "delete": {
+        "operationId": "deleteV1ReportsReportId",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete a saved report",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JsonObject"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports": {
+      "get": {
+        "operationId": "listReports",
         "tags": [
           "reports"
         ],
@@ -15808,13 +16192,21 @@
         "description": "Return readable review summaries newest first. Optionally filter by one target."
       }
     },
-    "/v1/reviews/saved/schedule": {
+    "/v1/reports/schedule": {
       "get": {
         "summary": "Get a review schedule",
         "tags": [
           "reports"
         ],
         "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "personal",
             "in": "query",
@@ -15845,64 +16237,59 @@
                   "type": "object",
                   "properties": {
                     "schedule": {
-                      "type": "object",
-                      "properties": {
-                        "subjectType": {
-                          "type": "string",
-                          "enum": [
-                            "personal",
-                            "team"
-                          ]
-                        },
-                        "subjectId": {
-                          "type": "string"
-                        },
-                        "timezone": {
-                          "type": "string"
-                        },
-                        "times": {
-                          "type": "array",
-                          "minItems": 1,
-                          "maxItems": 12,
-                          "items": {
-                            "type": "string",
-                            "pattern": "^([01][0-9]|2[0-3]):(00|30)$"
-                          }
-                        },
-                        "weekdays": {
-                          "type": "array",
-                          "minItems": 1,
-                          "maxItems": 7,
-                          "items": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 6
-                          }
-                        },
-                        "instructions": {
-                          "type": "string"
-                        },
-                        "playbookId": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
-                      }
+                      "$ref": "#/components/schemas/ReportSchedule"
                     }
                   }
                 }
               }
             }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "operationId": "getSavedReviewSchedule",
-        "description": "Select either your own review with personal or a team review with teamId."
+        "operationId": "getReportSchedule",
+        "description": "Select either your own review with personal or a team review with teamId.",
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ]
       },
       "put": {
         "summary": "Set a review schedule",
         "tags": [
           "reports"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -15983,48 +16370,7 @@
                   "type": "object",
                   "properties": {
                     "schedule": {
-                      "type": "object",
-                      "properties": {
-                        "subjectType": {
-                          "type": "string",
-                          "enum": [
-                            "personal",
-                            "team"
-                          ]
-                        },
-                        "subjectId": {
-                          "type": "string"
-                        },
-                        "timezone": {
-                          "type": "string"
-                        },
-                        "times": {
-                          "type": "array",
-                          "minItems": 1,
-                          "maxItems": 12,
-                          "items": {
-                            "type": "string",
-                            "pattern": "^([01][0-9]|2[0-3]):(00|30)$"
-                          }
-                        },
-                        "weekdays": {
-                          "type": "array",
-                          "minItems": 1,
-                          "maxItems": 7,
-                          "items": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 6
-                          }
-                        },
-                        "instructions": {
-                          "type": "string"
-                        },
-                        "playbookId": {
-                          "type": "string",
-                          "format": "uuid"
-                        }
-                      }
+                      "$ref": "#/components/schemas/ReportSchedule"
                     },
                     "watching": {
                       "type": "boolean"
@@ -16033,10 +16379,37 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "operationId": "putSavedReviewSchedule",
-        "description": "Select either your own review with personal or a team review with teamId."
+        "operationId": "putReportSchedule",
+        "description": "Select either your own review with personal or a team review with teamId.",
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ]
       },
       "delete": {
         "summary": "Delete a review schedule",
@@ -16044,6 +16417,14 @@
           "reports"
         ],
         "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "personal",
             "in": "query",
@@ -16075,19 +16456,54 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "operationId": "deleteSavedReviewSchedule",
-        "description": "Select either your own review with personal or a team review with teamId."
+        "operationId": "deleteReportSchedule",
+        "description": "Select either your own review with personal or a team review with teamId.",
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ]
       }
     },
-    "/v1/reviews/saved/watch": {
+    "/v1/reports/watch": {
       "get": {
         "summary": "Get a review notification subscription",
         "tags": [
           "reports"
         ],
         "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "personal",
             "in": "query",
@@ -16127,17 +16543,53 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "operationId": "getSavedReviewWatch",
-        "description": "Select either your own review with personal or a team review with teamId."
+        "operationId": "getReportWatch",
+        "description": "Select either your own review with personal or a team review with teamId.",
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ]
       },
       "put": {
         "summary": "Set a review notification subscription",
         "tags": [
           "reports"
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -16196,10 +16648,37 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Structured API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "operationId": "putSavedReviewWatch",
-        "description": "Select either your own review with personal or a team review with teamId."
+        "operationId": "putReportWatch",
+        "description": "Select either your own review with personal or a team review with teamId.",
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ]
       }
     },
     "/v1/reviews": {
@@ -16912,140 +17391,6 @@
                       }
                     }
                   }
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteV1ReportsReportId",
-        "tags": [
-          "reports"
-        ],
-        "summary": "DELETE /v1/reviews/{runId}",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "workspaceId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "security": [
-          {
-            "OAuth2": [
-              "write"
-            ]
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JsonObject"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Structured API error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -19931,13 +20276,13 @@
         }
       }
     },
-    "/v1/reviews/jobs/{jobId}/cancel": {
+    "/v1/reports/jobs/{jobId}/cancel": {
       "post": {
         "operationId": "postV1ReportsJobsJobIdCancel",
         "tags": [
           "reports"
         ],
-        "summary": "POST /v1/reviews/jobs/{jobId}/cancel",
+        "summary": "Cancel a report generation job",
         "parameters": [
           {
             "name": "jobId",
@@ -19963,17 +20308,6 @@
             ]
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "additionalProperties": true
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful JSON response",
@@ -20078,16 +20412,16 @@
         }
       }
     },
-    "/v1/reviews/{runId}/actions": {
+    "/v1/reports/{reportId}/actions": {
       "post": {
         "operationId": "postV1ReportsReportIdActions",
         "tags": [
           "reports"
         ],
-        "summary": "POST /v1/reviews/{runId}/actions",
+        "summary": "Act on a report proposal",
         "parameters": [
           {
-            "name": "runId",
+            "name": "reportId",
             "in": "path",
             "required": true,
             "schema": {
@@ -23530,6 +23864,51 @@
         },
         "additionalProperties": false
       },
+      "ReportSchedule": {
+        "type": "object",
+        "properties": {
+          "subjectType": {
+            "type": "string",
+            "enum": [
+              "personal",
+              "team",
+              "case"
+            ]
+          },
+          "subjectId": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "times": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "pattern": "^([01][0-9]|2[0-3]):(00|30)$"
+            }
+          },
+          "weekdays": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 7,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            }
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "playbookId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ReportResponse": {
         "type": "object",
         "required": [],
@@ -23543,6 +23922,13 @@
           "historical": {
             "type": "boolean",
             "description": "True when a newer report exists for the same subject."
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/ReportSchedule"
+          },
+          "watching": {
+            "type": "boolean",
+            "description": "Whether the caller is subscribed to notifications for this target."
           }
         },
         "additionalProperties": false

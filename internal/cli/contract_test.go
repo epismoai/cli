@@ -105,17 +105,17 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"review feedback create":       {"post", "/v1/reviews/{runId}/feedback"},
 		"review feedback list":         {"get", "/v1/reviews/{runId}/feedback"},
 		"review feedback delete":       {"delete", "/v1/reviews/{runId}/feedback/{feedbackId}"},
-		"review get":                   {"get", "/v1/reviews/saved"},
-		"review list":                  {"get", "/v1/reviews/saved/history"},
-		"review run":                   {"post", "/v1/reviews/saved"},
-		"review act":                   {"post", "/v1/reviews/{runId}/actions"},
-		"review schedule get":          {"get", "/v1/reviews/saved/schedule"},
-		"review schedule set":          {"put", "/v1/reviews/saved/schedule"},
-		"review schedule delete":       {"delete", "/v1/reviews/saved/schedule"},
-		"review watch get":             {"get", "/v1/reviews/saved/watch"},
-		"review watch set":             {"put", "/v1/reviews/saved/watch"},
-		"review delete":                {"delete", "/v1/reviews/{runId}"},
-		"review cancel":                {"post", "/v1/reviews/jobs/{jobId}/cancel"},
+		"review get":                   {"get", "/v1/reports/latest"},
+		"review list":                  {"get", "/v1/reports"},
+		"review run":                   {"post", "/v1/reports/jobs"},
+		"review act":                   {"post", "/v1/reports/{reportId}/actions"},
+		"review schedule get":          {"get", "/v1/reports/schedule"},
+		"review schedule set":          {"put", "/v1/reports/schedule"},
+		"review schedule delete":       {"delete", "/v1/reports/schedule"},
+		"review watch get":             {"get", "/v1/reports/watch"},
+		"review watch set":             {"put", "/v1/reports/watch"},
+		"review delete":                {"delete", "/v1/reports/{reportId}"},
+		"review cancel":                {"post", "/v1/reports/jobs/{jobId}/cancel"},
 		"case list":                    {"get", "/v1/cases"},
 		"case access get":              {"get", "/v1/cases/{caseId}/access"},
 		"case access set":              {"put", "/v1/cases/{caseId}/access"},
@@ -205,6 +205,8 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		{"get", "/v1/workspaces"},
 		{"post", "/oauth/revoke"},
 		{"get", "/v1/aliases/resolve"},
+		{"get", "/v1/reports/{reportId}"},
+		{"get", "/v1/reports/jobs/{jobId}"},
 	} {
 		if contractOperation(contract, operation.path, operation.method) == nil {
 			t.Errorf("authentication/helper operation is undocumented: %s %s", strings.ToUpper(operation.method), operation.path)
@@ -217,10 +219,10 @@ func TestQueryCommandOptionsMatchOpenAPI(t *testing.T) {
 	routes := map[string]string{
 		"finding list":                 "/v1/findings",
 		"finding graph get":            "/v1/findings/graph",
-		"review get":                   "/v1/reviews/saved",
-		"review list":                  "/v1/reviews/saved/history",
-		"review schedule get":          "/v1/reviews/saved/schedule",
-		"review watch get":             "/v1/reviews/saved/watch",
+		"review get":                   "/v1/reports/latest",
+		"review list":                  "/v1/reports",
+		"review schedule get":          "/v1/reports/schedule",
+		"review watch get":             "/v1/reports/watch",
 		"playbook copies list":         "/v1/playbooks/{id}/copies",
 		"playbook search":              "/v1/playbooks",
 		"playbook list":                "/v1/playbooks",
@@ -257,6 +259,9 @@ func TestQueryCommandOptionsMatchOpenAPI(t *testing.T) {
 				}
 			}
 			for _, option := range commands[commandPath].Options {
+				if commandPath == "review get" && (option.Field == "reviewId" || option.Field == "jobId") {
+					continue // These selectors are encoded as path parameters on separate routes.
+				}
 				if strings.HasPrefix(option.Field, "_") {
 					continue
 				}
