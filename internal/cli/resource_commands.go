@@ -15,11 +15,13 @@ func playbookCommands() []*command {
 	copy := apiOperation("playbook copy", "create an independent copy of a readable published version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/copies" }, requestBody, true, requiredOption(str("--source-version-id", "sourceVersionId", "published version to copy")), ownerOption(), str("--title", "title", "optional title for the copy"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
 	copies := apiOperation("playbook copies list", "list readable independent copies", []string{"playbook-id"}, http.MethodGet, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/copies" }, requestQuery, false, page...)
 	get := &command{Path: "playbook get", Summary: "get a playbook and its latest immutable version", Args: []string{"playbook-id-or-ref"}, Run: func(a *app, inv invocation) (any, error) {
-		ctx, err := a.publicReadContext()
-		if err != nil {
-			return nil, err
+		id := strings.TrimSpace(inv.positional(0))
+		readContext := a.publicReadContext
+		lower := strings.ToLower(id)
+		if strings.HasPrefix(lower, "pb:") || strings.HasPrefix(lower, "playbook:") {
+			readContext = a.context
 		}
-		id, err := resolvePlaybookID(a, ctx, inv.positional(0))
+		ctx, err := readContext()
 		if err != nil {
 			return nil, err
 		}

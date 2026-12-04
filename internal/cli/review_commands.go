@@ -10,10 +10,10 @@ func reviewCommands() []*command {
 	reviewEndpoint := func(i invocation) string { return caseEndpoint(i) + "/reviews" }
 	actionsEndpoint := func(i invocation) string { return reviewEndpoint(i) + "/actions" }
 
-	get := apiOperation("review case get", "read the latest saved review and job state, or a selected review with --review-id. Requires current Case access and never calls AI", []string{"case-id"}, http.MethodGet, reviewEndpoint, requestQuery, false,
-		str("--review-id", "reviewId", "saved review UUID; omit for the latest review"))
+	get := apiOperation("review case get", "read the latest saved review, select one with --review-id, or poll a generation job for free with --job-id. Requires current Case access", []string{"case-id"}, http.MethodGet, reviewEndpoint, requestQuery, false,
+		str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID; omit --review-id when polling"))
 	list := apiOperation("review case list", "list review dates, health diagnoses and summaries, newest first; current Case access and owning account apply. Read a full review with review case get --review-id", []string{"case-id"}, http.MethodGet, func(i invocation) string { return reviewEndpoint(i) + "/history" }, requestQuery, false, pagingOptions()...)
-	generate := apiOperation("review case run", "queue an asynchronous case review; requires case editing access. Returns immediately with HTTP 202 Accepted. Poll review case get for status and the committed review", []string{"case-id"}, http.MethodPost, reviewEndpoint, requestBody, true,
+	generate := apiOperation("review case run", "queue an asynchronous case review; requires case editing access. Returns immediately with HTTP 202 Accepted. Poll review case get CASE_ID --job-id JOB_ID for status and the committed review", []string{"case-id"}, http.MethodPost, reviewEndpoint, requestBody, true,
 		str("--instructions", "instructions", "optional supplementary review focus or response guidance"),
 		str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric"))
 	act := apiOperation("review case act", "confirm a saved review proposal unchanged to create a task, a case with a handoff, a suggestion, or a playbook with its first version; dismiss with feedback; or reopen a dismissed proposal. Review the full proposed contents before confirming; retries use the proposal identity", []string{"case-id"}, http.MethodPost, actionsEndpoint, requestBody, false,

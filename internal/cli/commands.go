@@ -89,7 +89,7 @@ func enrichCommands(commands []*command) []*command {
 		"case update":            {`epismo case update CASE_ID --input '{"customer":"Acme"}' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --input '{"customer":"Acme"}' --lock-version 1`},
 		"case list":              {"epismo case list --assigned-to me --status open"},
 		"case get":               {"epismo case get CASE_ID"},
-		"case source link":       {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://docs.google.com/document/d/FILE_ID/edit"},
+		"case source link":       {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://discord.com/channels/123456789012345678/234567890123456789/345678901234567890"},
 		"case source unlink":     {"epismo case source unlink CASE_ID SOURCE_ID"},
 		"case source refresh":    {"epismo case source refresh CASE_ID SOURCE_ID"},
 		"case source get":        {"epismo case source get CASE_ID SOURCE_ID"},

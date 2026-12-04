@@ -16043,7 +16043,7 @@
             }
           },
           "402": {
-            "description": "Structured API error",
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
             "content": {
               "application/json": {
                 "schema": {
@@ -16581,6 +16581,16 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -17183,6 +17193,16 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -17851,6 +17871,16 @@
               }
             }
           },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Error JSON response",
             "content": {
@@ -18170,6 +18200,16 @@
               }
             }
           },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Error JSON response",
             "content": {
@@ -18413,6 +18453,16 @@
                       }
                     }
                   }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -18900,6 +18950,16 @@
               }
             }
           },
+          "402": {
+            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Error JSON response",
             "content": {
@@ -19105,6 +19165,16 @@
             "name": "reviewId",
             "in": "query",
             "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "jobId",
+            "in": "query",
+            "required": false,
+            "description": "Poll the specified review job for free. Omit reviewId when using this parameter.",
             "schema": {
               "type": "string",
               "format": "uuid"
