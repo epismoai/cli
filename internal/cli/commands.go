@@ -79,10 +79,10 @@ func buildCommands() []*command {
 
 func enrichCommands(commands []*command) []*command {
 	examples := map[string][]string{
-		"review team act":        {"epismo -w acme review team act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
-		"review team run":        {"epismo -w acme review team run TEAM_ID"},
-		"review team get":        {"epismo -w acme review team get TEAM_ID --job-id JOB_ID", "epismo -w acme review team get TEAM_ID --review-id REVIEW_ID"},
-		"review team list":       {"epismo -w acme review team list TEAM_ID --page-size 20"},
+		"review get":             {"epismo review get --job-id JOB_ID", "epismo review get --review-id REVIEW_ID", "epismo review get --personal"},
+		"review list":            {"epismo review list", "epismo review list --case-id CASE_ID --page-size 20"},
+		"review run":             {"epismo review run --personal", "epismo review run --case-id CASE_ID", "epismo -w acme review run --team-id TEAM_ID"},
+		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
 		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
 		"playbook create":        {`epismo playbook create --owner me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --owner me --request @playbook.json"},
 		"case start":             {"epismo case start --owner me --title 'Team invitation design'", "epismo case start --owner me --version-id VERSION_ID"},
@@ -96,16 +96,6 @@ func enrichCommands(commands []*command) []*command {
 		"review feedback create": {"epismo review feedback create REVIEW_ID --content 'Evidence is missing'"},
 		"review feedback list":   {"epismo review feedback list REVIEW_ID"},
 		"review feedback delete": {"epismo review feedback delete REVIEW_ID FEEDBACK_UUID"},
-		"review case get":        {"epismo review case get CASE_ID", "epismo review case get CASE_ID --review-id REVIEW_ID"},
-		"review case list":       {"epismo review case list CASE_ID --page-size 20"},
-		"review case run":        {"epismo review case run CASE_ID"},
-		"review case act":        {"epismo review case act CASE_ID --review-id REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
-		"case review get":        {"epismo case review get CASE_ID", "epismo case review get CASE_ID --review-id REVIEW_ID"},
-		"review personal run":    {"epismo review personal run", "epismo -w acme review personal run"},
-		"review personal act":    {"epismo review personal act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
-		"case review list":       {"epismo case review list CASE_ID --page-size 20"},
-		"case review run":        {"epismo case review run CASE_ID"},
-		"case review act":        {"epismo case review act CASE_ID --review-id REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
 		"case handoff create":    {"epismo case handoff create SALES_CASE_ID --to-case-id ENGINEERING_CASE_ID", "epismo case handoff create ENGINEERING_CASE_ID --from-case-id SALES_CASE_ID"},
 		"case task set status":   {"epismo case task set status TASK_ID --status approved --lock-version LOCK_VERSION"},
 		"case record append":     {`epismo case record append CASE_ID --kind note --origin agent --content 'Goal: team invitations. Decision: reuse existing email flow. Open: expiry behavior. Next: inspect invitation code.'`, `epismo case record append CASE_ID --kind note --origin agent --content 'Assessment: shared evidence is sufficient; see the cited results.'`, "epismo case record append CASE_ID --request @record.json"},
@@ -160,7 +150,7 @@ func completionScript(shell string) string {
 }
 
 func buildCommandWords() []string {
-	return []string{"login", "logout", "whoami", "workspace", "team", "case", "playbook", "task", "record", "suggestion", "token", "credit", "doctor", "examples", "completion", "docs", "update"}
+	return []string{"login", "logout", "whoami", "workspace", "team", "case", "review", "playbook", "task", "record", "suggestion", "token", "credit", "doctor", "examples", "completion", "docs", "update"}
 }
 
 func doctorCommand() *command {
