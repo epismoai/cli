@@ -8,9 +8,85 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
+
+func TestRequestJSONMatchesReviewResourceFlags(t *testing.T) {
+	tests := []struct {
+		name, method, path, query, body string
+		args                            []string
+	}{
+		{"memory create", "POST", "/v1/memories", "", `{"content":"note","scopeId":"scope-1"}`, []string{"memory", "create", "--request", `{"content":"note","scopeId":"scope-1"}`}},
+		{"memory update", "PATCH", "/v1/memories/memory-1", "", `{"content":"note","lockVersion":3,"scopeId":"flag-scope"}`, []string{"memory", "update", "memory-1", "--request", `{"content":"note","lockVersion":3,"scopeId":"json-scope"}`, "--scope-id", "flag-scope"}},
+		{"finding list", "GET", "/v1/findings", "pageSize=5&reviewId=review-1&scopeId=scope-1", "", []string{"finding", "list", "--request", `{"scopeId":"scope-1","reviewId":"review-1","pageSize":5}`}},
+		{"finding review ID", "GET", "/v1/findings", "reviewId=review-1", "", []string{"finding", "list", "--review-id", "review-1"}},
+		{"finding review ID from JSON", "GET", "/v1/findings", "reviewId=review-1", "", []string{"finding", "list", "--request", `{"reviewId":"review-1"}`}},
+		{"finding flag overrides JSON", "GET", "/v1/findings", "reviewId=flag-review", "", []string{"finding", "list", "--request", `{"reviewId":"json-review"}`, "--review-id", "flag-review"}},
+		{"suggestion author", "GET", "/v1/suggestions", "authorId=specified&playbookId=playbook-1", "", []string{"suggestion", "list", "--request", `{"playbookId":"playbook-1","authorId":"specified"}`}},
+		{"suggestion inbox", "GET", "/v1/suggestions", "view=inbox", "", []string{"suggestion", "list", "--request", `{"view":"inbox"}`}},
+		{"suggestion default", "GET", "/v1/suggestions", "authorId=me", "", []string{"suggestion", "list"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			calls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				if r.Method != test.method || r.URL.Path != test.path || r.URL.RawQuery != test.query {
+					t.Errorf("received %s %s", r.Method, r.URL.RequestURI())
+				}
+				if test.body != "" {
+					var got, want map[string]any
+					if err := json.NewDecoder(r.Body).Decode(&got); err != nil {
+						t.Error(err)
+					}
+					if err := json.Unmarshal([]byte(test.body), &want); err != nil {
+						t.Error(err)
+					}
+					if !reflect.DeepEqual(got, want) {
+						t.Errorf("body = %#v, want %#v", got, want)
+					}
+				}
+				_, _ = io.WriteString(w, `{}`)
+			}))
+			defer server.Close()
+			t.Setenv("EPISMO_API_URL", server.URL)
+			t.Setenv("EPISMO_TOKEN", "test-token")
+			t.Setenv("EPISMO_WORKSPACE", "")
+			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+			var stdout, stderr bytes.Buffer
+			if exit := Main(test.args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || calls != 1 {
+				t.Fatalf("exit = %d, calls = %d, stderr = %s", exit, calls, stderr.String())
+			}
+		})
+	}
+}
+
+func TestInvalidSelectorsFailBeforeSendingRequest(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Errorf("invalid input sent a request to %s", r.URL.RequestURI())
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+	for _, test := range []struct {
+		args []string
+		code string
+	}{
+		{[]string{"task", "list", "--request", `{"assignedTo":123}`}, "INVALID_INPUT"},
+		{[]string{"task", "list", "--assigned-to= "}, "INVALID_INPUT"},
+		{[]string{"suggestion", "list", "--request", `{"authorId":123}`}, "INVALID_INPUT"},
+		{[]string{"suggestion", "list", "--request", `{"playbookId":null}`}, "INVALID_INPUT"},
+	} {
+		var stdout, stderr bytes.Buffer
+		if exit := Main(test.args, "test", strings.NewReader(""), &stdout, &stderr); exit == 0 || !strings.Contains(stderr.String(), test.code) {
+			t.Errorf("%v: exit = %d, stderr = %s", test.args, exit, stderr.String())
+		}
+	}
+}
 
 func TestAllPaginationAndJQProjection(t *testing.T) {
 	var calls int
@@ -145,7 +221,7 @@ func TestAllPaginationMergesResourceBacklinks(t *testing.T) {
 	if exit := Main([]string{"playbook", "list", "--all", "--resource-kind", "cli", "--resource-ref", "github:epismoai/cli"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit = %d stderr=%s", exit, stderr.String())
 	}
-	if calls != 2 || !strings.Contains(stdout.String(), `"playbook_id": "one"`) || !strings.Contains(stdout.String(), `"playbook_id": "two"`) {
+	if calls != 2 || !strings.Contains(stdout.String(), `"playbookId": "one"`) || !strings.Contains(stdout.String(), `"playbookId": "two"`) {
 		t.Fatalf("calls=%d stdout=%s", calls, stdout.String())
 	}
 }
@@ -171,7 +247,7 @@ func TestAllPaginationControlsMayComeFromInput(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	if exit := Main([]string{"playbook", "list", "--request", `{"all":true,"limit":2,"page_size":1}`}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+	if exit := Main([]string{"playbook", "list", "--request", `{"all":true,"limit":2,"pageSize":1}`}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit = %d stderr=%s", exit, stderr.String())
 	}
 	if calls != 2 {
@@ -230,7 +306,7 @@ func TestAllPaginationUsesRemainingLimitForLaterPages(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	if len(result["playbooks"].([]any)) != 5 || result["next_cursor"] != "third" {
+	if len(result["playbooks"].([]any)) != 5 || result["nextCursor"] != "third" {
 		t.Fatalf("result = %#v", result)
 	}
 }

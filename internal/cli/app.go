@@ -29,8 +29,25 @@ type authContext struct {
 }
 
 type executionContext struct {
-	Auth        authContext
-	WorkspaceID string
+	Auth authContext
+	// A nil selection leaves workspace resolution to the API. An empty ID
+	// explicitly selects personal space.
+	Workspace *string
+}
+
+func (c executionContext) workspaceID() string {
+	if c.Workspace == nil {
+		return ""
+	}
+	return *c.Workspace
+}
+
+func (c executionContext) selectWorkspace(workspaceID string) *string {
+	workspaceID = strings.TrimSpace(workspaceID)
+	if workspaceID == "" {
+		return c.Workspace
+	}
+	return &workspaceID
 }
 
 func Main(args []string, version string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -200,6 +217,8 @@ func normalizeConvenienceArgs(cmd *command, args []string) []string {
 			return args
 		}
 		return convertFirstPositionalToOption(cmd, args, "--playbook-id")
+	case "playbook alias list":
+		return convertFirstPositionalToOption(cmd, args, "--playbook-id")
 	default:
 		return args
 	}
@@ -245,7 +264,7 @@ func unknownCommandError(commands []*command, args []string, prefix string) *Err
 	}
 	candidates := make([]string, 0)
 	for _, cmd := range commands {
-		if commandDistance(entered, cmd.Path) <= 3 {
+		if cmd.AliasFor == "" && commandDistance(entered, cmd.Path) <= 3 {
 			candidates = append(candidates, cmd.Path)
 		}
 	}
@@ -407,14 +426,14 @@ func (a *app) context() (executionContext, error) {
 	if workspaceRef == "" && envToken == "" && config.DefaultWorkspace != nil {
 		workspaceID = config.DefaultWorkspace.ID
 	}
-	if envToken != "" && config.DefaultWorkspace != nil {
-		a.event("warning", "EPISMO_TOKEN_WORKSPACE_IGNORED", "EPISMO_TOKEN is set — saved default workspace \""+config.DefaultWorkspace.Handle+"\" is ignored. Use epismo token create --workspace-id to issue a workspace-scoped token.", nil)
+	if envToken != "" && workspaceRef == "" && config.DefaultWorkspace != nil {
+		a.event("warning", "EPISMO_TOKEN_WORKSPACE_IGNORED", "EPISMO_TOKEN is set — saved default workspace \""+config.DefaultWorkspace.Handle+"\" is ignored. Use --workspace or epismo token create --workspace-id to choose a workspace.", nil)
 	}
 	auth, err := a.resolveAuthentication()
 	if err != nil {
 		return executionContext{}, err
 	}
-	if workspaceRef != "" {
+	if workspaceRef != "" && workspaceRef != "null" {
 		resolved, err := a.resolveWorkspaceRef(auth.AccessToken, workspaceRef)
 		if err != nil {
 			return executionContext{}, err
@@ -431,7 +450,11 @@ func (a *app) context() (executionContext, error) {
 		_, _ = fmt.Fprintf(a.stderr, "Workspace: %s\n", label)
 		a.workspaceAnnounced = true
 	}
-	return executionContext{Auth: auth, WorkspaceID: workspaceID}, nil
+	ctx := executionContext{Auth: auth}
+	if workspaceID != "" || workspaceRef == "null" {
+		ctx.Workspace = &workspaceID
+	}
+	return ctx, nil
 }
 
 // publicReadContext uses saved authentication when available, but permits the

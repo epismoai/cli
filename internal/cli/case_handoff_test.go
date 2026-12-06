@@ -68,7 +68,7 @@ func TestCaseHandoffReverseDirectionDryRunUsesNormalizedRequest(t *testing.T) {
 	if exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
-	if !strings.Contains(stdout.String(), `"arguments": [`) || !strings.Contains(stdout.String(), `"source-case"`) || !strings.Contains(stdout.String(), `"to_case_id": "target-case"`) {
+	if !strings.Contains(stdout.String(), `"arguments": [`) || !strings.Contains(stdout.String(), `"source-case"`) || !strings.Contains(stdout.String(), `"toCaseId": "target-case"`) {
 		t.Fatalf("stdout=%s", stdout.String())
 	}
 }

@@ -15,13 +15,13 @@ func reviewCommands() []*command {
 			str("--playbook-id", "playbookId", "optional Playbook UUID used as the evaluation rubric (omitting or passing an empty value clears saved playbook)"),
 		}
 	}
-	feedbackEndpoint := func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) + "/feedback" }
+	feedbackEndpoint := func(i invocation) string { return "/v1/reports/" + escaped(i.positional(0)) + "/feedback" }
 	feedbackCreate := apiOperation("review feedback create", "leave one note of your own on a saved review or verification; reuse --idempotency-key when retrying", []string{"review-id"}, http.MethodPost, feedbackEndpoint, requestBody, true,
 		requiredOption(str("--content", "content", "feedback text")),
 		str("--verification-id", "verificationId", "optional verification UUID in this review"))
 	feedbackList := apiOperation("review feedback list", "list feedback on a saved review", []string{"review-id"}, http.MethodGet, feedbackEndpoint, requestQuery, false)
 	feedbackDelete := apiOperation("review feedback delete", "delete your own feedback comment from a saved review", []string{"review-id", "feedback-id"}, http.MethodDelete, func(i invocation) string {
-		return "/v1/reviews/" + escaped(i.positional(0)) + "/feedback/" + escaped(i.positional(1))
+		return "/v1/reports/" + escaped(i.positional(0)) + "/feedback/" + escaped(i.positional(1))
 	}, requestNone, false)
 	personalOrTeam := []optionSpec{
 		boolOption("--personal", "personal", "your own review in the active workspace or personal account"),
@@ -93,5 +93,5 @@ func getReviewReport(a *app, inv invocation) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return a.client.request(http.MethodGet, withWorkspace(queryString(path, payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
+	return a.client.request(http.MethodGet, withWorkspace(queryString(path, payload), ctx.Workspace), ctx.Auth.AccessToken, nil)
 }

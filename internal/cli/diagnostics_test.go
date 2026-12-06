@@ -25,7 +25,7 @@ func TestDiagnosticsAreOneJSONObjectPerLine(t *testing.T) {
 			t.Fatalf("line is not JSON: %q: %v", line, err)
 		}
 	}
-	if strings.Contains(lines[0], `"warning"`) || !strings.Contains(lines[0], `"level":"info"`) || !strings.Contains(lines[0], `"timeout_seconds":300`) {
+	if strings.Contains(lines[0], `"warning"`) || !strings.Contains(lines[0], `"level":"info"`) || !strings.Contains(lines[0], `"timeoutSeconds":300`) {
 		t.Fatalf("info event = %s", lines[0])
 	}
 	if !strings.Contains(lines[1], `"level":"warning"`) || !strings.Contains(lines[2], `"error"`) {

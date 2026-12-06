@@ -9,8 +9,10 @@ Epismo is an agent-first CLI. Commands return JSON by default and support
 table, YAML, JSONL, and scalar output for interactive terminal use.
 .SH GLOBAL OPTIONS
 .TP
-.B -w, --workspace ID-OR-HANDLE
-Select a workspace for this command. An exact workspace ID or unique handle is accepted.
+.B -w, --workspace ID-OR-HANDLE|NULL
+Select a workspace for this command by ID or unique handle. Pass the literal
+.B null
+to use personal space for this command.
 .TP
 .B -o, --output FORMAT
 Use json, table, yaml, jsonl, or value output.

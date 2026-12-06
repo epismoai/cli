@@ -4747,17 +4747,17 @@
         }
       }
     },
-    "/v1/playbooks/{id}/copies": {
+    "/v1/playbooks/{playbookId}/copies": {
       "post": {
-        "operationId": "postV1PlaybooksIdCopies",
+        "operationId": "postV1PlaybooksPlaybookIdCopies",
         "tags": [
           "playbooks"
         ],
-        "summary": "POST /v1/playbooks/{id}/copies",
+        "summary": "POST /v1/playbooks/{playbookId}/copies",
         "description": "Copy an accessible immutable version. Uses access: { visibility, grants } on the new copy.",
         "parameters": [
           {
-            "name": "id",
+            "name": "playbookId",
             "in": "path",
             "required": true,
             "schema": {
@@ -4894,15 +4894,15 @@
         }
       },
       "get": {
-        "operationId": "getV1PlaybooksIdCopies",
+        "operationId": "getV1PlaybooksPlaybookIdCopies",
         "tags": [
           "playbooks"
         ],
-        "summary": "GET /v1/playbooks/{id}/copies",
+        "summary": "GET /v1/playbooks/{playbookId}/copies",
         "description": "List readable playbooks copied from this source.",
         "parameters": [
           {
-            "name": "id",
+            "name": "playbookId",
             "in": "path",
             "required": true,
             "schema": {
@@ -6378,7 +6378,7 @@
           "cases"
         ],
         "summary": "PUT /v1/cases/{caseId}/access",
-        "description": "Replaces additional grants. The owning Space supplies edit access. To move the Case within its owning workspace, set scopeId to an eligible Team Space or to your current membership Space when moving from a Team.",
+        "description": "Replaces additional grants. The owning Space supplies edit access. Use the Case transfer operation to change the owning Space.",
         "parameters": [
           {
             "name": "caseId",
@@ -10325,7 +10325,7 @@
           "playbooks"
         ],
         "summary": "GET /v1/playbooks",
-        "description": "Listing public playbooks works without authentication and is free. Supplying query runs metered relevance search and requires OAuth.",
+        "description": "Listing public playbooks works without authentication and is free. Supplying query runs metered relevance search and requires OAuth. Use resourceKind, resourceRef, and archived=true without a text query.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -12880,7 +12880,7 @@
           "playbooks"
         ],
         "summary": "Set playbook access",
-        "description": "Replaces additional grants. The owning Space supplies edit access. To move the Playbook within its owning workspace, set scopeId to an eligible Team Space or to your current membership Space when moving from a Team.",
+        "description": "Replaces additional grants. The owning Space supplies edit access. Use the Playbook transfer operation to change the owning Space.",
         "parameters": [
           {
             "name": "playbookId",
@@ -16688,7 +16688,7 @@
           "reviews"
         ],
         "summary": "Create an asynchronous review run against supplied context and an optional rubric",
-        "description": "Uses a dedicated review API key. Persists and queues an asynchronous review run and returns 202 Accepted immediately. Poll GET /v1/reviews/{runId} for status, output, verifications, and credits_consumed. Idempotency-Key is required; reusing the same UUID, API key, and input returns the existing run, while reusing it with different input returns 409 Conflict. Request bodies must fit within 600,000 bytes.",
+        "description": "Uses a dedicated review API key. Persists and queues an asynchronous review run and returns 202 Accepted immediately. Poll GET /v1/reviews/{runId} for status, output, verifications, and creditsConsumed. Idempotency-Key is required; reusing the same UUID, API key, and input returns the existing run, while reusing it with different input returns 409 Conflict. Request bodies must fit within 600,000 bytes.",
         "parameters": [
           {
             "name": "Idempotency-Key",
@@ -16724,13 +16724,13 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "run_id",
+                    "runId",
                     "status",
                     "url"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "run_id": {
+                    "runId": {
                       "type": "string",
                       "format": "uuid",
                       "description": "Persisted execution identifier for polling, cancellation, and future feedback."
@@ -16749,19 +16749,19 @@
                       "type": "string",
                       "description": "Relative status URL for polling this review run."
                     },
-                    "created_at": {
+                    "createdAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "started_at": {
+                    "startedAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "finished_at": {
+                    "finishedAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "expires_at": {
+                    "expiresAt": {
                       "type": "string",
                       "format": "date-time"
                     },
@@ -16775,7 +16775,7 @@
                         "$ref": "#/components/schemas/Verification"
                       }
                     },
-                    "credits_consumed": {
+                    "creditsConsumed": {
                       "type": "integer",
                       "minimum": 0
                     },
@@ -17123,13 +17123,13 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "run_id",
+                    "runId",
                     "status",
                     "url"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "run_id": {
+                    "runId": {
                       "type": "string",
                       "format": "uuid",
                       "description": "Persisted execution identifier for polling, cancellation, and future feedback."
@@ -17148,19 +17148,19 @@
                       "type": "string",
                       "description": "Relative status URL for polling this review run."
                     },
-                    "created_at": {
+                    "createdAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "started_at": {
+                    "startedAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "finished_at": {
+                    "finishedAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "expires_at": {
+                    "expiresAt": {
                       "type": "string",
                       "format": "date-time"
                     },
@@ -17174,7 +17174,7 @@
                         "$ref": "#/components/schemas/Verification"
                       }
                     },
-                    "credits_consumed": {
+                    "creditsConsumed": {
                       "type": "integer",
                       "minimum": 0
                     },
@@ -17438,13 +17438,13 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "run_id",
+                    "runId",
                     "status",
                     "url"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "run_id": {
+                    "runId": {
                       "type": "string",
                       "format": "uuid",
                       "description": "Persisted execution identifier for polling, cancellation, and future feedback."
@@ -17463,19 +17463,19 @@
                       "type": "string",
                       "description": "Relative status URL for polling this review run."
                     },
-                    "created_at": {
+                    "createdAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "started_at": {
+                    "startedAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "finished_at": {
+                    "finishedAt": {
                       "type": "string",
                       "format": "date-time"
                     },
-                    "expires_at": {
+                    "expiresAt": {
                       "type": "string",
                       "format": "date-time"
                     },
@@ -17489,7 +17489,7 @@
                         "$ref": "#/components/schemas/Verification"
                       }
                     },
-                    "credits_consumed": {
+                    "creditsConsumed": {
                       "type": "integer",
                       "minimum": 0
                     },
@@ -17775,9 +17775,9 @@
                       "type": "object",
                       "required": [
                         "id",
-                        "run_id",
+                        "runId",
                         "content",
-                        "created_at"
+                        "createdAt"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -17785,23 +17785,23 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "run_id": {
+                        "runId": {
                           "type": "string",
                           "format": "uuid"
                         },
-                        "author_id": {
+                        "authorId": {
                           "type": "string",
                           "format": "uuid",
                           "description": "Author account for feedback on a saved application report."
                         },
-                        "verification_id": {
+                        "verificationId": {
                           "type": "string",
                           "format": "uuid"
                         },
                         "content": {
                           "type": "string"
                         },
-                        "created_at": {
+                        "createdAt": {
                           "type": "string",
                           "format": "date-time"
                         }
@@ -18101,9 +18101,9 @@
                         "type": "object",
                         "required": [
                           "id",
-                          "run_id",
+                          "runId",
                           "content",
-                          "created_at"
+                          "createdAt"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -18111,23 +18111,23 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "run_id": {
+                          "runId": {
                             "type": "string",
                             "format": "uuid"
                           },
-                          "author_id": {
+                          "authorId": {
                             "type": "string",
                             "format": "uuid",
                             "description": "Author account for feedback on a saved application report."
                           },
-                          "verification_id": {
+                          "verificationId": {
                             "type": "string",
                             "format": "uuid"
                           },
                           "content": {
                             "type": "string"
                           },
-                          "created_at": {
+                          "createdAt": {
                             "type": "string",
                             "format": "date-time"
                           }
@@ -18668,7 +18668,7 @@
           "reviews"
         ],
         "summary": "GET /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scope_id.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -18680,7 +18680,7 @@
           },
           {
             "in": "query",
-            "name": "scope_id",
+            "name": "scopeId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -18697,7 +18697,7 @@
           },
           {
             "in": "query",
-            "name": "page_size",
+            "name": "pageSize",
             "schema": {
               "type": "integer",
               "minimum": 0,
@@ -18742,12 +18742,12 @@
                         "type": "object",
                         "required": [
                           "id",
-                          "scope_id",
+                          "scopeId",
                           "title",
                           "content",
-                          "lock_version",
-                          "created_at",
-                          "updated_at"
+                          "lockVersion",
+                          "createdAt",
+                          "updatedAt"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -18755,7 +18755,7 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "scope_id": {
+                          "scopeId": {
                             "type": "string",
                             "format": "uuid"
                           },
@@ -18765,23 +18765,23 @@
                           "content": {
                             "type": "string"
                           },
-                          "lock_version": {
+                          "lockVersion": {
                             "type": "integer",
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
-                          "created_at": {
+                          "createdAt": {
                             "type": "string",
                             "format": "date-time"
                           },
-                          "updated_at": {
+                          "updatedAt": {
                             "type": "string",
                             "format": "date-time"
                           }
                         }
                       }
                     },
-                    "next_cursor": {
+                    "nextCursor": {
                       "type": "string"
                     }
                   }
@@ -18983,7 +18983,7 @@
           "reviews"
         ],
         "summary": "POST /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scope_id.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -19015,7 +19015,7 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                  "scope_id": {
+                  "scopeId": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -19049,12 +19049,12 @@
                       "type": "object",
                       "required": [
                         "id",
-                        "scope_id",
+                        "scopeId",
                         "title",
                         "content",
-                        "lock_version",
-                        "created_at",
-                        "updated_at"
+                        "lockVersion",
+                        "createdAt",
+                        "updatedAt"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -19062,7 +19062,7 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "scope_id": {
+                        "scopeId": {
                           "type": "string",
                           "format": "uuid"
                         },
@@ -19072,16 +19072,16 @@
                         "content": {
                           "type": "string"
                         },
-                        "lock_version": {
+                        "lockVersion": {
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
-                        "created_at": {
+                        "createdAt": {
                           "type": "string",
                           "format": "date-time"
                         },
-                        "updated_at": {
+                        "updatedAt": {
                           "type": "string",
                           "format": "date-time"
                         }
@@ -19298,7 +19298,7 @@
           "reviews"
         ],
         "summary": "PATCH /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scope_id.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -19339,7 +19339,7 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                  "scope_id": {
+                  "scopeId": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -19352,7 +19352,7 @@
                     "minLength": 1,
                     "maxLength": 4000
                   },
-                  "lock_version": {
+                  "lockVersion": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
@@ -19378,12 +19378,12 @@
                       "type": "object",
                       "required": [
                         "id",
-                        "scope_id",
+                        "scopeId",
                         "title",
                         "content",
-                        "lock_version",
-                        "created_at",
-                        "updated_at"
+                        "lockVersion",
+                        "createdAt",
+                        "updatedAt"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -19391,7 +19391,7 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "scope_id": {
+                        "scopeId": {
                           "type": "string",
                           "format": "uuid"
                         },
@@ -19401,16 +19401,16 @@
                         "content": {
                           "type": "string"
                         },
-                        "lock_version": {
+                        "lockVersion": {
                           "type": "integer",
                           "minimum": 1,
                           "maximum": 9007199254740991
                         },
-                        "created_at": {
+                        "createdAt": {
                           "type": "string",
                           "format": "date-time"
                         },
-                        "updated_at": {
+                        "updatedAt": {
                           "type": "string",
                           "format": "date-time"
                         }
@@ -19625,7 +19625,7 @@
           "reviews"
         ],
         "summary": "DELETE /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scope_id.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -19646,7 +19646,7 @@
           },
           {
             "in": "query",
-            "name": "scope_id",
+            "name": "scopeId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19896,7 +19896,7 @@
           },
           {
             "in": "query",
-            "name": "scope_id",
+            "name": "scopeId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19905,7 +19905,7 @@
           },
           {
             "in": "query",
-            "name": "run_id",
+            "name": "reviewId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19914,7 +19914,7 @@
           },
           {
             "in": "query",
-            "name": "page_size",
+            "name": "pageSize",
             "schema": {
               "type": "integer",
               "minimum": 0,
@@ -19959,7 +19959,7 @@
                         "$ref": "#/components/schemas/Finding"
                       }
                     },
-                    "next_cursor": {
+                    "nextCursor": {
                       "type": "string"
                     }
                   }
@@ -20039,7 +20039,7 @@
           },
           {
             "in": "query",
-            "name": "scope_id",
+            "name": "scopeId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -20065,14 +20065,14 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "scope_id",
+                    "scopeId",
                     "nodes",
                     "edges",
                     "findings"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "scope_id": {
+                    "scopeId": {
                       "type": "string",
                       "format": "uuid"
                     },
@@ -20094,7 +20094,7 @@
                         "$ref": "#/components/schemas/Finding"
                       }
                     },
-                    "built_at": {
+                    "builtAt": {
                       "type": "string",
                       "format": "date-time"
                     }
@@ -20184,7 +20184,7 @@
           },
           {
             "in": "query",
-            "name": "scope_id",
+            "name": "scopeId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -20557,6 +20557,248 @@
           }
         }
       }
+    },
+    "/v1/reports/{reportId}/feedback": {
+      "get": {
+        "operationId": "listReportFeedback",
+        "tags": [
+          "reports"
+        ],
+        "summary": "List feedback on a saved report",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "feedbacks"
+                  ],
+                  "properties": {
+                    "feedbacks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ReportFeedback"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createReportFeedback",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Leave feedback on a saved report",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReviewFeedbackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "feedback"
+                  ],
+                  "properties": {
+                    "feedback": {
+                      "$ref": "#/components/schemas/ReportFeedback"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "402": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "413": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "415": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          }
+        }
+      }
+    },
+    "/v1/reports/{reportId}/feedback/{feedbackId}": {
+      "delete": {
+        "operationId": "deleteReportFeedback",
+        "tags": [
+          "reports"
+        ],
+        "summary": "Delete your feedback on a saved report",
+        "parameters": [
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "feedbackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "401": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "402": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "404": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ReportFeedbackError"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -20611,7 +20853,7 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "verification_id": {
+          "verificationId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
@@ -20619,11 +20861,6 @@
           "content": {
             "type": "string",
             "minLength": 1
-          },
-          "verificationId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
@@ -20649,7 +20886,7 @@
           "instructions": {
             "type": "string"
           },
-          "output_schema": {
+          "outputSchema": {
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -20661,7 +20898,7 @@
             "type": "string",
             "maxLength": 200
           },
-          "previous_run_id": {
+          "previousRunId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
@@ -20824,11 +21061,6 @@
               }
             },
             "additionalProperties": false
-          },
-          "scopeId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
           "expectedLockVersion": {
             "type": "integer",
@@ -21651,11 +21883,6 @@
             },
             "additionalProperties": false
           },
-          "scopeId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
           "idempotencyKey": {
             "type": "string",
             "format": "uuid",
@@ -21775,7 +22002,6 @@
           }
         },
         "required": [
-          "ownerId",
           "alias",
           "playbookId",
           "idempotencyKey"
@@ -21796,7 +22022,6 @@
           }
         },
         "required": [
-          "ownerId",
           "idempotencyKey"
         ]
       },
@@ -24085,11 +24310,11 @@
       "ContextCitation": {
         "type": "object",
         "required": [
-          "context_path",
+          "contextPath",
           "quote"
         ],
         "properties": {
-          "context_path": {
+          "contextPath": {
             "type": "string"
           },
           "quote": {
@@ -25168,7 +25393,7 @@
         "type": "object",
         "required": [
           "id",
-          "scope_id",
+          "scopeId",
           "title",
           "content"
         ],
@@ -25178,11 +25403,11 @@
             "type": "string",
             "format": "uuid"
           },
-          "scope_id": {
+          "scopeId": {
             "type": "string",
             "format": "uuid"
           },
-          "run_id": {
+          "reviewId": {
             "type": "string",
             "format": "uuid"
           },
@@ -25193,7 +25418,7 @@
             "type": "string",
             "description": "Markdown finding body."
           },
-          "created_at": {
+          "createdAt": {
             "type": "string",
             "format": "date-time"
           }
@@ -25224,7 +25449,7 @@
           "level": {
             "type": "integer"
           },
-          "finding_ids": {
+          "findingIds": {
             "type": "array",
             "items": {
               "type": "string",
@@ -25237,8 +25462,8 @@
         "type": "object",
         "required": [
           "id",
-          "source_id",
-          "target_id",
+          "sourceId",
+          "targetId",
           "relation",
           "weight"
         ],
@@ -25247,10 +25472,10 @@
           "id": {
             "type": "string"
           },
-          "source_id": {
+          "sourceId": {
             "type": "string"
           },
-          "target_id": {
+          "targetId": {
             "type": "string"
           },
           "relation": {
@@ -25259,11 +25484,77 @@
           "weight": {
             "type": "number"
           },
-          "finding_ids": {
+          "findingIds": {
             "type": "array",
             "items": {
               "type": "string",
               "format": "uuid"
+            }
+          }
+        }
+      },
+      "ReportFeedback": {
+        "type": "object",
+        "required": [
+          "id",
+          "reportId",
+          "content",
+          "createdAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reportId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Author account for feedback on a saved application report."
+          },
+          "verificationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "responses": {
+      "ReportFeedbackError": {
+        "description": "Structured API error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "type": "object",
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
             }
           }
         }

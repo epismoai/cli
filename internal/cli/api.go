@@ -208,13 +208,12 @@ func httpErrorCode(status int) string {
 	}
 }
 
-func withWorkspace(path, workspaceID string) string {
-	if strings.TrimSpace(workspaceID) == "" {
+func withWorkspace(path string, workspace *string) string {
+	if workspace == nil {
 		return path
 	}
-	separator := "?"
-	if strings.Contains(path, "?") {
-		separator = "&"
-	}
-	return path + separator + "workspaceId=" + url.QueryEscape(strings.TrimSpace(workspaceID))
+	base, rawQuery, _ := strings.Cut(path, "?")
+	query, _ := url.ParseQuery(rawQuery)
+	query.Set("workspaceId", *workspace)
+	return base + "?" + query.Encode()
 }
