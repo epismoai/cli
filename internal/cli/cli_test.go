@@ -110,13 +110,13 @@ func TestCommandSurface(t *testing.T) {
 
 func TestMemoryListRequest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
-		if got := request.URL.RequestURI(); got != "/v1/memories?page_size=20&query=handoff&scope_id=team-id" {
+		if got := request.URL.RequestURI(); got != "/v1/memories?pageSize=20&query=handoff&scopeId=team-id" {
 			t.Errorf("request path = %q", got)
 		}
 		if got := request.Header.Get("Authorization"); got != "Bearer test-token" {
 			t.Errorf("authorization = %q", got)
 		}
-		_, _ = io.WriteString(w, `{"memories":[{"scope_id":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
+		_, _ = io.WriteString(w, `{"memories":[{"scopeId":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
@@ -139,13 +139,13 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 			t.Errorf("authorization = %q", got)
 		}
 		switch request.Method + " " + request.URL.RequestURI() {
-		case "GET /v1/findings?page_size=1&run_id=run-id&scope_id=team-id":
-			_, _ = io.WriteString(w, `{"findings":[{"id":"first-finding"}],"next_cursor":"page-2"}`)
-		case "GET /v1/findings?cursor=page-2&page_size=1&run_id=run-id&scope_id=team-id":
+		case "GET /v1/findings?pageSize=1&reviewId=run-id&scopeId=team-id":
+			_, _ = io.WriteString(w, `{"findings":[{"id":"first-finding"}],"nextCursor":"page-2"}`)
+		case "GET /v1/findings?cursor=page-2&pageSize=1&reviewId=run-id&scopeId=team-id":
 			_, _ = io.WriteString(w, `{"findings":[{"id":"second-finding"}]}`)
-		case "GET /v1/findings/graph?scope_id=team-id":
-			_, _ = io.WriteString(w, `{"scope_id":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
-		case "DELETE /v1/findings/first-finding?scope_id=team-id":
+		case "GET /v1/findings/graph?scopeId=team-id":
+			_, _ = io.WriteString(w, `{"scopeId":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
+		case "DELETE /v1/findings/first-finding?scopeId=team-id":
 			_, _ = io.WriteString(w, `{}`)
 		default:
 			t.Errorf("unexpected request: %s %s", request.Method, request.URL.RequestURI())
@@ -161,7 +161,7 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 		args   []string
 		output []string
 	}{
-		{[]string{"finding", "list", "--run-id", "run-id", "--page-size", "1", "--all", "--limit", "2"}, []string{"first-finding", "second-finding"}},
+		{[]string{"finding", "list", "--review-id", "run-id", "--page-size", "1", "--all", "--limit", "2"}, []string{"first-finding", "second-finding"}},
 		{[]string{"finding", "graph", "get"}, []string{"test-node"}},
 		{[]string{"finding", "delete", "first-finding"}, nil},
 	} {
@@ -230,10 +230,10 @@ func TestPlaybookSearchRequest(t *testing.T) {
 	if requestPath != "/v1/playbooks?category=learning&pageSize=20&query=pb%3Ademo" {
 		t.Fatalf("request path = %q", requestPath)
 	}
-	if !strings.Contains(stdout.String(), `"created_at"`) || !strings.Contains(stdout.String(), `"account_id"`) || strings.Contains(stdout.String(), `"createdAt"`) || strings.Contains(stdout.String(), `"accountId"`) {
-		t.Fatalf("stdout does not use snake_case recursively: %s", stdout.String())
+	if !strings.Contains(stdout.String(), `"createdAt"`) || !strings.Contains(stdout.String(), `"accountId"`) || strings.Contains(stdout.String(), `"created_at"`) || strings.Contains(stdout.String(), `"account_id"`) {
+		t.Fatalf("stdout does not preserve camelCase recursively: %s", stdout.String())
 	}
-	if !strings.Contains(stdout.String(), `"resource_backlinks"`) || !strings.Contains(stdout.String(), `"step_index"`) || !strings.Contains(stdout.String(), `"resource_position"`) {
+	if !strings.Contains(stdout.String(), `"resourceBacklinks"`) || !strings.Contains(stdout.String(), `"stepIndex"`) || !strings.Contains(stdout.String(), `"resourcePosition"`) {
 		t.Fatalf("stdout does not preserve resource backlinks: %s", stdout.String())
 	}
 }
@@ -505,8 +505,8 @@ func TestTeamMemberMutationSupportsWorkspaceScopedToken(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	for _, args := range [][]string{
-		{"team", "member", "add", "user-1", "--team-id", "team-1"},
-		{"team", "member", "delete", "user-1", "--team-id", "team-1", "--workspace-id", "workspace-1"},
+		{"team", "member", "add", "team-1", "user-1"},
+		{"team", "member", "delete", "team-1", "user-1", "--workspace-id", "workspace-1"},
 	} {
 		var stdout, stderr bytes.Buffer
 		if exitCode := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exitCode != 0 {
@@ -535,7 +535,7 @@ func TestRequiredFieldsCanComeFromInputFile(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	inputPath := filepath.Join(t.TempDir(), "request.json")
-	if err := os.WriteFile(inputPath, []byte(`{"expected_lock_version":2,"status":"completed"}`), 0o600); err != nil {
+	if err := os.WriteFile(inputPath, []byte(`{"expectedLockVersion":2,"status":"completed"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -666,9 +666,9 @@ func TestWorkspaceCreateKeepsCheckoutFailureDomainSpecific(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &response); err != nil {
 		t.Fatalf("stdout is not JSON: %s: %v", stdout.String(), err)
 	}
-	checkoutError, _ := response["checkout_error"].(map[string]any)
+	checkoutError, _ := response["checkoutError"].(map[string]any)
 	_, hasTopLevelHint := response["hint"]
-	_, hasPartialStatus := response["partial_success"]
+	_, hasPartialStatus := response["partialSuccess"]
 	if exit != 0 || !strings.HasPrefix(stringField(checkoutError, "hint"), "Retry with") || hasTopLevelHint || hasPartialStatus {
 		t.Fatalf("exit = %d, stdout = %s, stderr = %s", exit, stdout.String(), stderr.String())
 	}
@@ -706,7 +706,7 @@ func TestWorkspaceSelectionLifecycle(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if exit := Main([]string{"workspace", "clear"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), `"cleared": true`) || !strings.Contains(stdout.String(), `"previous_workspace"`) || !strings.Contains(stdout.String(), `"account_id": "account-1"`) {
+	if exit := Main([]string{"workspace", "clear"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), `"cleared": true`) || !strings.Contains(stdout.String(), `"previousWorkspace"`) || !strings.Contains(stdout.String(), `"accountId": "account-1"`) {
 		t.Fatalf("clear exit = %d, stdout = %s, stderr = %s", exit, stdout.String(), stderr.String())
 	}
 	config, err = readConfig()
@@ -742,7 +742,7 @@ func TestHTTPErrorIsStructured(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
 	exit := Main([]string{"credit", "balance"}, "test", strings.NewReader(""), &stdout, &stderr)
-	if exit != 1 || !strings.Contains(stderr.String(), `"code":"RATE_LIMITED"`) || !strings.Contains(stderr.String(), `"retry_after":"10"`) || !strings.Contains(stderr.String(), `"api_details"`) || !strings.Contains(stderr.String(), `"quantity"`) {
+	if exit != 1 || !strings.Contains(stderr.String(), `"code":"RATE_LIMITED"`) || !strings.Contains(stderr.String(), `"retryAfter":"10"`) || !strings.Contains(stderr.String(), `"apiDetails"`) || !strings.Contains(stderr.String(), `"quantity"`) {
 		t.Fatalf("exit = %d, stderr = %s", exit, stderr.String())
 	}
 }
@@ -846,18 +846,18 @@ func TestConvenienceAliases(t *testing.T) {
 		args     []string
 		wantPath string
 	}{
-		{[]string{"task", "create", "case-123", "--title", "test"}, "/v1/cases/case-123/tasks"},
-		{[]string{"task", "create", "--case-id", "case-123", "--title", "test"}, "/v1/cases/case-123/tasks"},
-		{[]string{"record", "append", "case-123", "--content", "note"}, "/v1/cases/case-123/records"},
-		{[]string{"record", "append", "--case-id", "case-123", "--content", "note"}, "/v1/cases/case-123/records"},
+		{[]string{"task", "create", "case-123", "--title", "test", "--kind", "work"}, "/v1/cases/case-123/tasks"},
+		{[]string{"task", "create", "--case-id", "case-123", "--title", "test", "--kind", "work"}, "/v1/cases/case-123/tasks"},
+		{[]string{"record", "append", "case-123", "--content", "note", "--kind", "note"}, "/v1/cases/case-123/records"},
+		{[]string{"record", "append", "--case-id", "case-123", "--content", "note", "--kind", "note"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "list", "case-123"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "list", "--case-id", "case-123"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "update", "record-123", "--content", "edited"}, "/v1/records/record-123"},
 		{[]string{"record", "delete", "record-123"}, "/v1/records/record-123"},
 		{[]string{"case", "record", "update", "record-123", "--content", "edited"}, "/v1/records/record-123"},
 		{[]string{"case", "record", "delete", "record-123"}, "/v1/records/record-123"},
-		{[]string{"suggestion", "create", "pb-123", "--title", "sug"}, "/v1/playbooks/pb-123/suggestions"},
-		{[]string{"suggestion", "create", "--playbook-id", "pb-123", "--title", "sug"}, "/v1/playbooks/pb-123/suggestions"},
+		{[]string{"suggestion", "create", "pb-123", "--title", "sug", "--base-version-id", "version-1", "--content", "proposal"}, "/v1/playbooks/pb-123/suggestions"},
+		{[]string{"suggestion", "create", "--playbook-id", "pb-123", "--title", "sug", "--base-version-id", "version-1", "--content", "proposal"}, "/v1/playbooks/pb-123/suggestions"},
 	}
 
 	for _, tt := range tests {
@@ -967,7 +967,7 @@ func TestSourceCommandsSendAuthenticatedRequests(t *testing.T) {
 			if code := Main(tc.args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 				t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
 			}
-			if !called || !strings.Contains(stdout.String(), `"captured_at"`) {
+			if !called || !strings.Contains(stdout.String(), `"capturedAt"`) {
 				t.Fatalf("request sent = %v, stdout = %s", called, stdout.String())
 			}
 		})

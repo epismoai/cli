@@ -337,7 +337,7 @@ func (a *app) loginBrowser(email string) (storedCredentials, string, string, err
 		a.event("warning", "BROWSER_OPEN_FAILED", "Could not open the browser automatically.", nil)
 	}
 	a.event("info", "BROWSER_FALLBACK_URL", "Open this URL if the browser did not open.", map[string]any{"url": target})
-	a.event("info", "BROWSER_WAITING", "Waiting for authorization in your browser (times out in 5 minutes)...", map[string]any{"timeout_seconds": 300})
+	a.event("info", "BROWSER_WAITING", "Waiting for authorization in your browser (times out in 5 minutes)...", map[string]any{"timeoutSeconds": 300})
 	var result callbackResult
 	select {
 	case result = <-callback:

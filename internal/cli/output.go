@@ -9,11 +9,6 @@ import (
 )
 
 func printResult(w io.Writer, value any, o globalOptions) error {
-	converted, err := cliJSON(value)
-	if err != nil {
-		return err
-	}
-	value = converted
 	if o.JQ != "" {
 		selected, err := selectJQ(value, o.JQ)
 		if err != nil {
@@ -68,7 +63,7 @@ func selectJQ(value any, expression string) (any, error) {
 	for _, raw := range strings.Split(expression, "|") {
 		path := strings.TrimSpace(raw)
 		if !strings.HasPrefix(path, ".") {
-			return nil, &Error{Code: "UNSUPPORTED_JQ", Message: "--jq supports field projections beginning with '.'.", Hint: "Use .checkout_url or .playbooks[] | .id.", ExitCode: 1}
+			return nil, &Error{Code: "UNSUPPORTED_JQ", Message: "--jq supports field projections beginning with '.'.", Hint: "Use .checkoutUrl or .playbooks[] | .id.", ExitCode: 1}
 		}
 		array := strings.HasSuffix(path, "[]")
 		path = strings.TrimSuffix(strings.TrimPrefix(path, "."), "[]")
@@ -135,7 +130,7 @@ func printJSONL(w io.Writer, value any) error {
 
 func jsonLCollection(object map[string]any, arrayKey string) bool {
 	for key := range object {
-		if key != arrayKey && key != "next_cursor" {
+		if key != arrayKey && key != "nextCursor" {
 			return false
 		}
 	}

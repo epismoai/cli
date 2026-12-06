@@ -36,24 +36,16 @@ func normalizeError(err error) *Error {
 }
 
 func printJSON(w io.Writer, value any) error {
-	converted, err := cliJSON(value)
-	if err != nil {
-		return err
-	}
 	encoder := json.NewEncoder(w)
 	encoder.SetIndent("", "  ")
 	encoder.SetEscapeHTML(false)
-	return encoder.Encode(converted)
+	return encoder.Encode(value)
 }
 
 func printDiagnosticJSON(w io.Writer, value any) error {
-	converted, err := cliJSON(value)
-	if err != nil {
-		return err
-	}
 	encoder := json.NewEncoder(w)
 	encoder.SetEscapeHTML(false)
-	return encoder.Encode(converted)
+	return encoder.Encode(value)
 }
 
 func errorPayload(normalized *Error) map[string]any {

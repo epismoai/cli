@@ -37,6 +37,7 @@ const (
 
 type command struct {
 	Path     string
+	AliasFor string
 	Summary  string
 	Examples []string
 	Args     []string
@@ -161,6 +162,9 @@ func contains(values []string, expected string) bool {
 }
 
 func printCommandHelp(w io.Writer, cmd *command) {
+	if cmd.AliasFor != "" {
+		fmt.Fprintf(w, "Preferred command: epismo %s\n\n", cmd.AliasFor)
+	}
 	fmt.Fprintf(w, "Usage: epismo %s", cmd.Path)
 	for _, argument := range cmd.Args {
 		fmt.Fprintf(w, " <%s>", argument)
@@ -199,7 +203,7 @@ func printCommandHelp(w io.Writer, cmd *command) {
 			fmt.Fprintf(w, "  %s\n", example)
 		}
 	}
-	fmt.Fprintln(w, "\nGlobal options: --workspace/-w <id-or-handle>, --output/-o <json|table|yaml|jsonl|value>, --diagnostic-format <json|human>, --field <path>, --jq <projection>, --dry-run, --yes/-y, --schema")
+	fmt.Fprintln(w, "\nGlobal options: --workspace/-w <id-or-handle|null>, --output/-o <json|table|yaml|jsonl|value>, --diagnostic-format <json|human>, --field <path>, --jq <projection>, --dry-run, --yes/-y, --schema")
 }
 
 func printGroupHelp(w io.Writer, prefix string, commands []*command) {
@@ -236,7 +240,17 @@ func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 		"suggestion":           "manage playbook suggestions",
 	}
 	needle := strings.TrimSpace(prefix)
+	showAliases := needle != ""
 	for _, cmd := range commands {
+		if cmd.AliasFor == "" && strings.HasPrefix(cmd.Path, needle+" ") {
+			showAliases = false
+			break
+		}
+	}
+	for _, cmd := range commands {
+		if cmd.AliasFor != "" && !showAliases {
+			continue
+		}
 		parts := strings.Fields(cmd.Path)
 		prefixParts := strings.Fields(needle)
 		if len(parts) <= len(prefixParts) || !strings.HasPrefix(cmd.Path, needle) {

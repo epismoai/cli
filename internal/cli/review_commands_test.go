@@ -202,7 +202,7 @@ func TestPersonalReportHistoryRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	reports, _ := result["reports"].([]any)
-	if len(reports) != 1 || result["next_cursor"] != "cursor-2" {
+	if len(reports) != 1 || result["nextCursor"] != "cursor-2" {
 		t.Fatalf("result=%s", stdout.String())
 	}
 	if calls != 1 {
@@ -334,7 +334,7 @@ func TestReportListPreservesDeletedHistory(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	for _, args := range [][]string{{"review", "list", "--case-id", "case-1"}, {"review", "list", "--personal"}, {"review", "list", "--team-id", "team-1"}} {
 		var stdout, stderr bytes.Buffer
-		if exit := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "deleted_at") {
+		if exit := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "deletedAt") {
 			t.Fatalf("args=%v exit=%d stdout=%s stderr=%s", args, exit, stdout.String(), stderr.String())
 		}
 	}
@@ -376,9 +376,9 @@ func TestReviewFeedbackRequests(t *testing.T) {
 		args               []string
 		method, path, body string
 	}{
-		{"create", []string{"review", "feedback", "create", "report-1", "--idempotency-key", "11111111-1111-4111-8111-111111111111", "--content", "Missing evidence", "--verification-id", "verification-1"}, http.MethodPost, "/v1/reviews/report-1/feedback", `{"content":"Missing evidence","idempotencyKey":"11111111-1111-4111-8111-111111111111","verificationId":"verification-1"}`},
-		{"list", []string{"review", "feedback", "list", "report-1"}, http.MethodGet, "/v1/reviews/report-1/feedback", ""},
-		{"delete", []string{"review", "feedback", "delete", "report-1", "feedback-1", "--yes"}, http.MethodDelete, "/v1/reviews/report-1/feedback/feedback-1", ""},
+		{"create", []string{"review", "feedback", "create", "report-1", "--idempotency-key", "11111111-1111-4111-8111-111111111111", "--content", "Missing evidence", "--verification-id", "verification-1"}, http.MethodPost, "/v1/reports/report-1/feedback", `{"content":"Missing evidence","idempotencyKey":"11111111-1111-4111-8111-111111111111","verificationId":"verification-1"}`},
+		{"list", []string{"review", "feedback", "list", "report-1"}, http.MethodGet, "/v1/reports/report-1/feedback", ""},
+		{"delete", []string{"review", "feedback", "delete", "report-1", "feedback-1", "--yes"}, http.MethodDelete, "/v1/reports/report-1/feedback/feedback-1", ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -598,7 +598,7 @@ func TestUnifiedReviewRequests(t *testing.T) {
 	}{
 		{"poll", http.MethodGet, "/v1/reports/jobs/job-1", "", []string{"get", "--job-id", "job-1"}, nil},
 		{"saved", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--review-id", "review-1"}, nil},
-		{"saved from JSON", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--request", `{"review_id":"review-1"}`}, nil},
+		{"saved from JSON", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--request", `{"reviewId":"review-1"}`}, nil},
 		{"personal latest", http.MethodGet, "/v1/reports/latest", "personal=true", []string{"get", "--personal"}, nil},
 		{"all history", http.MethodGet, "/v1/reports", "", []string{"list"}, nil},
 		{"case history", http.MethodGet, "/v1/reports", "caseId=case-1&pageSize=20", []string{"list", "--case-id", "case-1", "--page-size", "20"}, nil},

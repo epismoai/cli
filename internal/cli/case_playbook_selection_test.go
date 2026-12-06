@@ -18,7 +18,6 @@ func TestCaseUpdatePreservesPlaybookSelectionIntent(t *testing.T) {
 		wantVersion any
 	}{
 		{"replace with flag", []string{"--version-id", "new-version", "--lock-version", "7"}, true, "new-version"},
-		{"remove with snake case JSON", []string{"--request", `{"version_id":null,"expected_lock_version":7}`}, true, nil},
 		{"remove with camel case JSON", []string{"--request", `{"versionId":null,"expectedLockVersion":7}`}, true, nil},
 		{"preserve omitted selection", []string{"--title", "Renamed", "--lock-version", "7"}, false, nil},
 	} {

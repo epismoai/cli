@@ -20,43 +20,40 @@ func buildCommands() []*command {
 	commands = append(commands, caseCommands()...)
 	commands = append(commands, caseSourceCommands()...)
 	commands = append(commands, reviewCommands()...)
-	memoryPaging := pagingOptions()
-	memoryPaging[0].Field = "page_size"
+	memoryScope := str("--scope-id", "scopeId", "target scope UUID (personal Space or team ID in the active workspace)")
 	commands = append(commands,
 		apiOperation("memory list", "list Core Memory notes in your active personal or workspace space, or in a team you belong to", nil, http.MethodGet, func(invocation) string {
 			return "/v1/memories"
-		}, requestQuery, false, append(memoryPaging,
-			str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)"),
+		}, requestQuery, false, append(pagingOptions(),
+			memoryScope,
 			str("--query", "query", "search memory title or content"),
 		)...),
 		apiOperation("memory create", "create a Core Memory note in an authorized scope", nil, http.MethodPost, func(invocation) string {
 			return "/v1/memories"
 		}, requestBody, false,
-			str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)"),
+			memoryScope,
 			str("--title", "title", "optional short heading (max 160 bytes)"),
 			requiredOption(str("--content", "content", "Markdown note body (1 to 4,000 bytes)")),
 		),
 		apiOperation("memory update", "update a Core Memory note in an authorized scope", []string{"memory-id"}, http.MethodPatch, func(i invocation) string {
 			return "/v1/memories/" + escaped(i.positional(0))
 		}, requestBody, false,
-			str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)"),
+			memoryScope,
 			str("--title", "title", "optional replacement heading (max 160 bytes)"),
 			requiredOption(str("--content", "content", "replacement Markdown note body (1 to 4,000 bytes)")),
-			integer("--lock-version", "lock_version", "optional expected lock_version for optimistic concurrency"),
+			integer("--lock-version", "lockVersion", "optional expected lockVersion for optimistic concurrency"),
 		),
 		apiOperation("memory delete", "delete a Core Memory note from an authorized scope", []string{"memory-id"}, http.MethodDelete, func(i invocation) string {
 			return "/v1/memories/" + escaped(i.positional(0))
 		}, requestQuery, false,
-			str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)"),
+			memoryScope,
 		),
 	)
-	findingScope := str("--scope-id", "scope_id", "target scope UUID (personal Space or team ID in the active workspace)")
-	findingPaging := pagingOptions()
-	findingPaging[0].Field = "page_size"
+	findingScope := str("--scope-id", "scopeId", "target scope UUID (personal Space or team ID in the active workspace)")
 	commands = append(commands,
 		apiOperation("finding list", "list active review findings in an authorized scope", nil, http.MethodGet, func(invocation) string {
 			return "/v1/findings"
-		}, requestQuery, false, append(findingPaging, findingScope, str("--run-id", "run_id", "filter by originating review run UUID"))...),
+		}, requestQuery, false, append(pagingOptions(), findingScope, str("--review-id", "reviewId", "filter by the originating review UUID"))...),
 		apiOperation("finding graph get", "get the Finding Graph and supporting findings for an authorized scope", nil, http.MethodGet, func(invocation) string {
 			return "/v1/findings/graph"
 		}, requestQuery, false, findingScope),
@@ -113,7 +110,7 @@ func enrichCommands(commands []*command) []*command {
 }
 
 func requiresConfirmation(path string) bool {
-	for _, token := range []string{" disconnect", " unlink", " archive", " delete", " remove", " revoke", " close", " acl", " access set", " set status", "workspace clear"} {
+	for _, token := range []string{" disconnect", " unlink", " archive", " delete", " remove", " revoke", " close", " discard", " cancel", " acl", " access set", " set status", "workspace clear"} {
 		if strings.Contains(" "+path, token) {
 			return true
 		}
@@ -150,7 +147,7 @@ func completionScript(shell string) string {
 }
 
 func buildCommandWords() []string {
-	return []string{"login", "logout", "whoami", "workspace", "team", "case", "review", "playbook", "task", "record", "suggestion", "token", "credit", "doctor", "examples", "completion", "docs", "update"}
+	return []string{"login", "logout", "whoami", "workspace", "team", "case", "review", "playbook", "task", "suggestion", "token", "credit", "memory", "finding", "doctor", "examples", "completion", "docs", "update"}
 }
 
 func doctorCommand() *command {
@@ -166,7 +163,7 @@ func doctorCommand() *command {
 			result["authenticationError"] = errorPayload(normalizeError(authErr))
 			return result, nil
 		}
-		result["workspaceId"] = ctx.WorkspaceID
+		result["workspaceId"] = ctx.workspaceID()
 		return result, nil
 	}}
 }
@@ -221,8 +218,8 @@ func whoamiCommand() *command {
 			defaultID = config.DefaultWorkspace.ID
 		}
 		effective := any(nil)
-		if ctx.WorkspaceID != "" {
-			effective = ctx.WorkspaceID
+		if workspaceID := ctx.workspaceID(); workspaceID != "" {
+			effective = workspaceID
 		}
 		expires := any(nil)
 		if ctx.Auth.ExpiresAt != "" {
@@ -236,7 +233,8 @@ func whoamiCommand() *command {
 		if value := stringField(user, "account_id"); value != "" {
 			accountID = value
 		}
-		return map[string]any{"auth": map[string]any{"mode": "oauth", "expiresAt": expires}, "user": map[string]any{"id": stringField(user, "sub"), "email": user["email"], "username": user["username"], "handle": handle, "accountId": accountID}, "defaultWorkspaceId": defaultID, "defaultWorkspaceApplied": strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "", "effectiveWorkspaceId": effective, "workspaces": mapsToAny(workspaces)}, nil
+		defaultApplied := strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "" && strings.TrimSpace(a.options.Workspace) == "" && strings.TrimSpace(os.Getenv("EPISMO_WORKSPACE")) == ""
+		return map[string]any{"auth": map[string]any{"mode": "oauth", "expiresAt": expires}, "user": map[string]any{"id": stringField(user, "sub"), "email": user["email"], "username": user["username"], "handle": handle, "accountId": accountID}, "defaultWorkspaceId": defaultID, "defaultWorkspaceApplied": defaultApplied, "effectiveWorkspaceId": effective, "workspaces": mapsToAny(workspaces)}, nil
 	}}
 }
 
@@ -431,7 +429,7 @@ func selectedWorkspaceRequest(a *app, workspaceID, method, suffix string, body a
 		return nil, err
 	}
 	if workspaceID == "" {
-		workspaceID = ctx.WorkspaceID
+		workspaceID = ctx.workspaceID()
 	}
 	if workspaceID == "" {
 		return nil, &Error{Code: "INVALID_INPUT", Message: "No workspace selected.", Hint: "Run `epismo workspace use <workspace-id>` first, or pass --workspace-id.", ExitCode: 1}
@@ -476,14 +474,14 @@ func teamListCommand() *command {
 	return apiOperation("team list", "list teams visible in the selected workspace", nil, http.MethodGet, staticEndpoint("/v1/teams"), requestNone, false)
 }
 func teamCreateCommand() *command {
-	return apiOperation("team create", "create a team in the selected workspace", nil, http.MethodPost, staticEndpoint("/v1/teams"), requestBody, false, str("--name", "name", "team name"), str("--description", "description", "team description"), boolOption("--universal", "universal", "automatically include all current and future workspace members (owner/admin only)"))
+	return apiOperation("team create", "create a team in the selected workspace", nil, http.MethodPost, staticEndpoint("/v1/teams"), requestBody, false, requiredOption(str("--name", "name", "team name")), str("--description", "description", "team description"), boolOption("--universal", "universal", "automatically include all current and future workspace members (owner/admin only)"))
 }
 func teamUpdateCommand() *command {
 	return apiOperation("team update", "update a team you can access", []string{"team-id"}, http.MethodPatch, func(i invocation) string { return "/v1/teams/" + escaped(i.positional(0)) }, requestBody, false, str("--name", "name", "updated team name"), str("--description", "description", "updated team description"), boolOption("--universal", "universal", "automatically include all current and future workspace members (owner/admin only)"))
 }
 
 func teamMemberListCommand() *command {
-	cmd := apiOperation("team member list", "list members across one or more teams", nil, http.MethodPost, staticEndpoint("/v1/teams/members/list"), requestBody, false, csv("--team-ids", "teamIds", "JSON array or comma-separated team ids"))
+	cmd := apiOperation("team member list", "list members across one or more teams", nil, http.MethodPost, staticEndpoint("/v1/teams/members/list"), requestBody, false, requiredOption(csv("--team-ids", "teamIds", "JSON array or comma-separated team ids")))
 	cmd.Safety.DryRun = false // This POST is a read-only batch lookup.
 	old := cmd.Run
 	cmd.Run = func(a *app, inv invocation) (any, error) {
@@ -500,7 +498,7 @@ func teamMemberListCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		return a.client.request(http.MethodPost, withWorkspace("/v1/teams/members/list", ctx.WorkspaceID), ctx.Auth.AccessToken, map[string]any{"teamIds": ids})
+		return a.client.request(http.MethodPost, withWorkspace("/v1/teams/members/list", ctx.Workspace), ctx.Auth.AccessToken, map[string]any{"teamIds": ids})
 	}
 	return cmd
 }
@@ -511,9 +509,8 @@ func teamMemberUpdateCommand() *command {
 	return &command{
 		Path:    "team member update",
 		Summary: "update a team member's responsibility",
-		Args:    []string{"user-id"},
+		Args:    []string{"team-id", "user-id"},
 		Options: []optionSpec{
-			requiredOption(str("--team-id", "teamId", "team id")),
 			requiredOption(str("--responsibility", "responsibility", "member responsibility within the team (pass empty string to clear)")),
 			workspaceIDOption(),
 		},
@@ -523,26 +520,31 @@ func teamMemberUpdateCommand() *command {
 			if err != nil {
 				return nil, err
 			}
-			workspaceID := strings.TrimSpace(inv.text("workspaceId"))
-			if workspaceID == "" {
-				workspaceID = ctx.WorkspaceID
-			}
-			if workspaceID == "" && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "" {
+			workspace := ctx.selectWorkspace(inv.text("workspaceId"))
+			if (workspace != nil && *workspace == "") || (workspace == nil && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "") {
 				return nil, &Error{Code: "INVALID_INPUT", Message: "No workspace selected.", Hint: "Run `epismo workspace use <workspace-id>` first, or pass --workspace-id.", ExitCode: 1}
 			}
-			userID := strings.TrimSpace(inv.positional(0))
+			teamID := strings.TrimSpace(inv.positional(0))
+			if teamID == "" {
+				return nil, &Error{Code: "INVALID_INPUT", Message: "<team-id> is required.", ExitCode: 1}
+			}
+			userID := strings.TrimSpace(inv.positional(1))
 			if userID == "" {
 				return nil, &Error{Code: "INVALID_INPUT", Message: "<user-id> is required.", ExitCode: 1}
 			}
-			path := "/v1/teams/" + escaped(inv.text("teamId")) + "/members/" + escaped(userID)
+			path := "/v1/teams/" + escaped(teamID) + "/members/" + escaped(userID)
 			body := map[string]any{"responsibility": inv.text("responsibility")}
-			return a.client.request(http.MethodPatch, withWorkspace(path, workspaceID), ctx.Auth.AccessToken, body)
+			return a.client.request(http.MethodPatch, withWorkspace(path, workspace), ctx.Auth.AccessToken, body)
 		},
 	}
 }
 func teamMemberMutation(name, method string) *command {
-	return &command{Path: "team member " + name, Summary: name + " member(s) in a team", Args: []string{"user-ids"}, Options: []optionSpec{requiredOption(str("--team-id", "teamId", "team id")), workspaceIDOption()}, Safety: commandSafety{DryRun: true}, Run: func(a *app, inv invocation) (any, error) {
-		users, err := stringArray(inv.positional(0), "<user-ids>")
+	return &command{Path: "team member " + name, Summary: name + " member(s) in a team", Args: []string{"team-id", "user-ids"}, Options: []optionSpec{workspaceIDOption()}, Safety: commandSafety{DryRun: true}, Run: func(a *app, inv invocation) (any, error) {
+		teamID := strings.TrimSpace(inv.positional(0))
+		if teamID == "" {
+			return nil, &Error{Code: "INVALID_INPUT", Message: "<team-id> is required.", ExitCode: 1}
+		}
+		users, err := stringArray(inv.positional(1), "<user-ids>")
 		if err != nil {
 			return nil, err
 		}
@@ -550,21 +552,18 @@ func teamMemberMutation(name, method string) *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(inv.text("workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
-		if workspaceID == "" && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "" {
+		workspace := ctx.selectWorkspace(inv.text("workspaceId"))
+		if (workspace != nil && *workspace == "") || (workspace == nil && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "") {
 			return nil, &Error{Code: "INVALID_INPUT", Message: "No workspace selected.", Hint: "Run `epismo workspace use <workspace-id>` first, or pass --workspace-id.", ExitCode: 1}
 		}
-		path := "/v1/teams/" + escaped(inv.text("teamId")) + "/members"
+		path := "/v1/teams/" + escaped(teamID) + "/members"
 		var body any
 		if method == http.MethodPut {
 			body = map[string]any{"userIds": users}
 		} else {
 			path += "?userIds=" + url.QueryEscape(strings.Join(users, ","))
 		}
-		return a.client.request(method, withWorkspace(path, workspaceID), ctx.Auth.AccessToken, body)
+		return a.client.request(method, withWorkspace(path, workspace), ctx.Auth.AccessToken, body)
 	}}
 }
 
@@ -572,7 +571,7 @@ func creditBalanceCommand() *command {
 	return apiOperation("credit balance", "show current credit balance", nil, http.MethodGet, staticEndpoint("/v1/credits"), requestNone, false)
 }
 func creditCheckoutCommand() *command {
-	cmd := apiOperation("credit checkout", "start a credit purchase and get a checkout URL", nil, http.MethodPost, staticEndpoint("/v1/credits"), requestBody, false, integer("--quantity", "quantity", "Number of credits to add"))
+	cmd := apiOperation("credit checkout", "start a credit purchase and get a checkout URL", nil, http.MethodPost, staticEndpoint("/v1/credits"), requestBody, false, requiredOption(integer("--quantity", "quantity", "Number of credits to add")))
 	cmd.Run = func(a *app, inv invocation) (any, error) {
 		payload, err := inv.payload(a)
 		if err != nil {
@@ -589,7 +588,7 @@ func creditCheckoutCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		return a.client.request(http.MethodPost, withWorkspace("/v1/credits", ctx.WorkspaceID), ctx.Auth.AccessToken, map[string]any{"quantity": quantity})
+		return a.client.request(http.MethodPost, withWorkspace("/v1/credits", ctx.Workspace), ctx.Auth.AccessToken, map[string]any{"quantity": quantity})
 	}
 	return cmd
 }
@@ -604,13 +603,13 @@ func tokenCreateCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(stringField(payload, "workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
 		body := map[string]any{}
-		if workspaceID != "" {
-			body["workspaceId"] = workspaceID
+		if workspace := ctx.selectWorkspace(stringField(payload, "workspaceId")); workspace != nil {
+			if *workspace == "" {
+				body["workspaceId"] = nil
+			} else {
+				body["workspaceId"] = *workspace
+			}
 		}
 		return a.client.request(http.MethodPost, "/v1/cli/tokens", ctx.Auth.AccessToken, body)
 	}
@@ -628,11 +627,8 @@ func tokenListCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(stringField(payload, "workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
-		return a.client.request(http.MethodGet, withWorkspace("/v1/cli/tokens", workspaceID), ctx.Auth.AccessToken, nil)
+		workspace := ctx.selectWorkspace(stringField(payload, "workspaceId"))
+		return a.client.request(http.MethodGet, withWorkspace("/v1/cli/tokens", workspace), ctx.Auth.AccessToken, nil)
 	}
 	return cmd
 }
@@ -648,11 +644,8 @@ func tokenRevokeCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(stringField(payload, "workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
-		return a.client.request(http.MethodDelete, withWorkspace("/v1/cli/tokens/"+escaped(inv.positional(0)), workspaceID), ctx.Auth.AccessToken, nil)
+		workspace := ctx.selectWorkspace(stringField(payload, "workspaceId"))
+		return a.client.request(http.MethodDelete, withWorkspace("/v1/cli/tokens/"+escaped(inv.positional(0)), workspace), ctx.Auth.AccessToken, nil)
 	}
 	return cmd
 }
