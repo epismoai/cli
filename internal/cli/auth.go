@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -231,33 +230,9 @@ func (a *app) login(email string) (map[string]any, error) {
 		return loginResult(*existing, config.LastLoginEmail, config, true), nil
 	}
 
-	var credentials storedCredentials
-	var verifiedEmail, workspaceID string
-	if requestedEmail != "" {
-		method, err := a.client.request(http.MethodPost, "/v1/login-options", "", map[string]any{"email": requestedEmail})
-		if err != nil {
-			return nil, err
-		}
-		loginMethod := stringField(method, "method")
-		if loginMethod != "otp" && loginMethod != "sso" {
-			return nil, &Error{Code: "LOGIN_METHOD_INVALID", Message: "The server returned an unsupported login method.", Hint: "Update the Epismo CLI and try again.", ExitCode: 1}
-		}
-		if loginMethod == "otp" {
-			credentials, verifiedEmail, err = a.loginOTP(requestedEmail)
-			if err != nil {
-				return nil, err
-			}
-		} else {
-			credentials, verifiedEmail, workspaceID, err = a.loginBrowser(requestedEmail)
-			if err != nil {
-				return nil, err
-			}
-		}
-	} else {
-		credentials, verifiedEmail, workspaceID, err = a.loginBrowser("")
-		if err != nil {
-			return nil, err
-		}
+	credentials, verifiedEmail, workspaceID, err := a.loginBrowser(requestedEmail)
+	if err != nil {
+		return nil, err
 	}
 	if verifiedEmail != "" {
 		config.LastLoginEmail = verifiedEmail
@@ -281,37 +256,6 @@ func (a *app) login(email string) (map[string]any, error) {
 		return nil, err
 	}
 	return loginResult(credentials, config.LastLoginEmail, config, false), nil
-}
-
-func (a *app) loginOTP(email string) (storedCredentials, string, error) {
-	if !a.isTTY {
-		return storedCredentials{}, "", &Error{Code: "NON_INTERACTIVE_INPUT_REQUIRED", Message: "Email-code login requires an interactive terminal.", Hint: "Run the command in a terminal, or use a pre-issued EPISMO_TOKEN.", ExitCode: 1}
-	}
-	issued, err := a.client.request(http.MethodPost, "/v1/otp-tokens", "", map[string]any{"email": email})
-	if err != nil {
-		return storedCredentials{}, "", err
-	}
-	otpID := stringField(issued, "otpId")
-	if otpID == "" {
-		return storedCredentials{}, "", &Error{Code: "OTP_ID_MISSING", Message: "Failed to obtain an OTP id from the server.", Retryable: true, ExitCode: 1}
-	}
-	a.event("info", "OTP_SENT", "A sign-in code was sent.", map[string]any{"email": email})
-	_, _ = fmt.Fprint(a.stderr, "Code: ")
-	code, _ := bufio.NewReader(a.stdin).ReadString('\n')
-	code = strings.TrimSpace(code)
-	if code == "" {
-		return storedCredentials{}, "", &Error{Code: "OTP_CODE_REQUIRED", Message: "A sign-in code is required.", Hint: "Run `epismo login --email " + email + "` to request a new code.", ExitCode: 1}
-	}
-	token, err := a.token(map[string]any{"grant_type": "otp", "otp_id": otpID, "otp": code, "client_id": cliClientID})
-	if err != nil {
-		return storedCredentials{}, "", err
-	}
-	user, err := a.userInfo(stringField(token, "access_token"))
-	if err != nil {
-		return storedCredentials{}, "", err
-	}
-	credentials, verifiedEmail := verifiedCredentials(token, user)
-	return credentials, verifiedEmail, nil
 }
 
 func (a *app) loginBrowser(email string) (storedCredentials, string, string, error) {
