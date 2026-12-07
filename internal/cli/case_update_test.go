@@ -15,7 +15,7 @@ import (
 
 func TestCaseUpdateInputAndPlaybookRequests(t *testing.T) {
 	requestFile := filepath.Join(t.TempDir(), "attachment.json")
-	if err := os.WriteFile(requestFile, []byte(`{"version_id":"version-1","input":{"customer":"Acme"},"expected_lock_version":7,"idempotency_key":"retry-key"}`), 0o600); err != nil {
+	if err := os.WriteFile(requestFile, []byte(`{"versionId":"version-1","input":{"customer":"Acme"},"expectedLockVersion":7,"idempotencyKey":"retry-key"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct {

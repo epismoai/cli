@@ -3,27 +3,43 @@ package cli
 import (
 	"fmt"
 	"net/http"
+	"os"
 	"strings"
 )
 
 func playbookCommands() []*command {
 	page := pagingOptions()
-	search := apiOperation("playbook search", "search readable playbooks, including pb: alias references; text results omit full steps, so use playbook get before following one", nil, http.MethodGet, staticEndpoint("/v1/playbooks"), requestQuery, false, append(page, boolOption("--archived", "archived", "list archived playbooks; omit a text query"), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable resources", "only_me", "shared", "anyone"), str("--assigned-to", "assignedTo", "filter by Maintainer account"), str("--query", "query", "full-text query or pb: alias reference"), choice("--category", "category", "playbook category", "productivity", "programming", "design", "sales", "marketing", "operations", "learning"))...)
-	list := publicApiOperation("playbook list", "list readable playbooks, most recently updated first; public playbooks work without login", nil, http.MethodGet, staticEndpoint("/v1/playbooks"), requestQuery, append(page, boolOption("--archived", "archived", "list archived playbooks"), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable resources", "only_me", "shared", "anyone"), str("--assigned-to", "assignedTo", "filter by Maintainer account"), choice("--resource-kind", "resourceKind", "resource kind", "skill", "mcp", "cli", "api", "plugin", "graph", "document", "agent", "custom"), str("--resource-ref", "resourceRef", "normalized or provider-specific resource reference"))...)
-	resourceList := apiOperation("playbook resource list", "list resource references used by readable playbooks", nil, http.MethodGet, staticEndpoint("/v1/playbook-resources"), requestQuery, false, choice("--kind", "kind", "resource kind", "skill", "mcp", "cli", "api", "plugin", "graph", "document", "agent", "custom"), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable resources", "only_me", "shared", "anyone"), str("--assigned-to", "assignedTo", "filter by Maintainer account"), integer("--page-size", "pageSize", "results per page (1-100)"))
-	create := apiOperation("playbook create", "create a playbook and its first version", nil, http.MethodPost, staticEndpoint("/v1/playbooks"), requestBody, true, ownerOption(), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"), objectSource("--definition", "definition", "playbook definition JSON object"))
+	filters := append(pagingOptions(),
+		boolOption("--archived", "archived", "list archived playbooks; omit a text query"),
+		choice("--sharing-scope", "sharingScope", "filter sharing scope within readable resources", "only_me", "shared", "anyone"),
+		str("--assigned-to", "assignedTo", "filter by Maintainer account"),
+		choice("--category", "category", "playbook category", "productivity", "programming", "design", "sales", "marketing", "operations", "learning"),
+		choice("--resource-kind", "resourceKind", "resource kind; omit a text query", "skill", "mcp", "cli", "api", "plugin", "graph", "document", "agent", "custom"),
+		str("--resource-ref", "resourceRef", "resource reference; omit a text query"),
+	)
+	search := publicApiOperation("playbook search", "search readable playbooks, including pb: alias references; a text query requires login", nil, http.MethodGet, staticEndpoint("/v1/playbooks"), requestQuery, append(filters, str("--query", "query", "full-text query or pb: alias reference"))...)
+	list := publicApiOperation("playbook list", "list readable playbooks, most recently updated first; public playbooks work without login", nil, http.MethodGet, staticEndpoint("/v1/playbooks"), requestQuery, filters...)
+	resourceList := apiOperation("playbook resource list", "list resource references used by readable playbooks", nil, http.MethodGet, staticEndpoint("/v1/playbook-resources"), requestQuery, false, append(pagingOptions(),
+		choice("--kind", "kind", "resource kind", "skill", "mcp", "cli", "api", "plugin", "graph", "document", "agent", "custom"),
+		choice("--category", "category", "playbook category", "productivity", "programming", "design", "sales", "marketing", "operations", "learning"),
+		choice("--sharing-scope", "sharingScope", "filter sharing scope within readable resources", "only_me", "shared", "anyone"),
+		str("--assigned-to", "assignedTo", "filter by Maintainer account"),
+	)...)
+	create := apiOperation("playbook create", "create a playbook and its first version", nil, http.MethodPost, staticEndpoint("/v1/playbooks"), requestBody, true, ownerOption(), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"), requiredOption(objectSource("--definition", "definition", "playbook definition JSON object")))
 	copy := apiOperation("playbook copy", "create an independent copy of a readable published version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/copies" }, requestBody, true, requiredOption(str("--source-version-id", "sourceVersionId", "published version to copy")), ownerOption(), str("--title", "title", "optional title for the copy"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
 	copies := apiOperation("playbook copies list", "list readable independent copies", []string{"playbook-id"}, http.MethodGet, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/copies" }, requestQuery, false, page...)
 	get := &command{Path: "playbook get", Summary: "get a playbook and its latest immutable version", Args: []string{"playbook-id-or-ref"}, Run: func(a *app, inv invocation) (any, error) {
-		ctx, err := a.publicReadContext()
+		id := strings.TrimSpace(inv.positional(0))
+		readContext := a.publicReadContext
+		lower := strings.ToLower(id)
+		if strings.HasPrefix(lower, "pb:") || strings.HasPrefix(lower, "playbook:") {
+			readContext = a.context
+		}
+		ctx, err := readContext()
 		if err != nil {
 			return nil, err
 		}
-		id, err := resolvePlaybookID(a, ctx, inv.positional(0))
-		if err != nil {
-			return nil, err
-		}
-		return a.client.request(http.MethodGet, withWorkspace("/v1/playbooks/"+escaped(id), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
+		return a.client.request(http.MethodGet, withWorkspace("/v1/playbooks/"+escaped(id), ctx.Workspace), ctx.Auth.AccessToken, nil)
 	}}
 	versionList := apiOperation("playbook version list", "list versions", []string{"playbook-id"}, http.MethodGet, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/versions" }, requestQuery, false, page...)
 	versionGet := apiOperation("playbook version get", "get one immutable version", []string{"playbook-id", "version-id"}, http.MethodGet, func(i invocation) string {
@@ -32,9 +48,9 @@ func playbookCommands() []*command {
 	versionArchive := apiOperation("playbook version archive", "archive a non-latest version", []string{"playbook-id", "version-id"}, http.MethodDelete, func(i invocation) string {
 		return "/v1/playbooks/" + escaped(i.positional(0)) + "/versions/" + escaped(i.positional(1))
 	}, requestBody, true)
-	versionPublish := apiOperation("playbook version publish", "publish a version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/versions" }, requestBody, true, str("--base-version-id", "baseVersionId", "current latest version ID"), objectSource("--definition", "definition", "new playbook definition JSON object"))
+	versionPublish := apiOperation("playbook version publish", "publish a version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/versions" }, requestBody, true, requiredOption(str("--base-version-id", "baseVersionId", "current latest version ID")), requiredOption(objectSource("--definition", "definition", "new playbook definition JSON object")))
 	draftGet := apiOperation("playbook draft get", "get the current draft", []string{"playbook-id"}, http.MethodGet, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/draft" }, requestNone, false)
-	draftSave := apiOperation("playbook draft save", "create or overwrite the draft", []string{"playbook-id"}, http.MethodPut, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/draft" }, requestBody, false, defaultOption(integer("--base-revision", "baseRevision", "revision last read (0 for a new draft)"), 0), objectSource("--definition", "definition", "playbook definition JSON object"))
+	draftSave := apiOperation("playbook draft save", "create or overwrite the draft", []string{"playbook-id"}, http.MethodPut, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/draft" }, requestBody, false, defaultOption(integer("--base-revision", "baseRevision", "revision last read (0 for a new draft)"), 0), requiredOption(objectSource("--definition", "definition", "playbook definition JSON object")))
 	draftDiscard := apiOperation("playbook draft discard", "discard the draft", []string{"playbook-id"}, http.MethodDelete, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/draft" }, requestBody, true)
 	draftPublish := apiOperation("playbook draft publish", "publish the draft as a new version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/draft/publish" }, requestBody, true, requiredOption(integer("--expected-draft-revision", "expectedDraftRevision", "draft revision last read and reviewed")))
 	accessGet := apiOperation("playbook access get", "get visibility and viewer/editor grants", []string{"playbook-id"}, http.MethodGet, func(i invocation) string { return "/v1/playbooks/" + escaped(i.positional(0)) + "/access" }, requestNone, false)
@@ -62,20 +78,13 @@ func aliasCommands() []*command {
 		if err := addAliasOwner(a, ctx, payload); err != nil {
 			return nil, err
 		}
-		return a.client.request(http.MethodPut, withWorkspace("/v1/aliases", ctx.WorkspaceID), ctx.Auth.AccessToken, payload)
+		return a.client.request(http.MethodPut, withWorkspace("/v1/aliases", ctx.Workspace), ctx.Auth.AccessToken, payload)
 	}}
-	list := &command{Path: "playbook alias list", Summary: "list aliases for a playbook", Args: []string{"playbook-id"}, Options: []optionSpec{str("--owner-id", "ownerId", "filter by alias owner Account ID")}, Input: &inputSpec{}, Run: func(a *app, inv invocation) (any, error) {
-		payload, err := inv.payload(a)
-		if err != nil {
-			return nil, err
-		}
-		payload["playbookId"] = inv.positional(0)
-		ctx, err := a.context()
-		if err != nil {
-			return nil, err
-		}
-		return a.client.request(http.MethodGet, withWorkspace(queryString("/v1/aliases", payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
-	}}
+	list := apiOperation("playbook alias list", "list aliases, optionally for a playbook or an owner", nil, http.MethodGet,
+		staticEndpoint("/v1/aliases"), requestQuery, false, append(pagingOptions(),
+			str("--playbook-id", "playbookId", "filter by playbook ID"),
+			str("--owner-id", "ownerId", "filter by alias owner Account ID"),
+		)...)
 	remove := &command{Path: "playbook alias delete", Summary: "delete an alias from the active namespace", Args: []string{"alias"}, Options: []optionSpec{str("--owner-id", "ownerId", "alias owner Account ID")}, Input: &inputSpec{}, Safety: commandSafety{DryRun: true, IdempotencyKey: true}, Run: func(a *app, inv invocation) (any, error) {
 		payload, err := inv.payload(a)
 		if err != nil {
@@ -88,13 +97,22 @@ func aliasCommands() []*command {
 		if err := addAliasOwner(a, ctx, payload); err != nil {
 			return nil, err
 		}
-		return a.client.request(http.MethodDelete, withWorkspace("/v1/aliases/"+escaped(inv.positional(0)), ctx.WorkspaceID), ctx.Auth.AccessToken, payload)
+		return a.client.request(http.MethodDelete, withWorkspace("/v1/aliases/"+escaped(inv.positional(0)), ctx.Workspace), ctx.Auth.AccessToken, payload)
 	}}
 	return []*command{set, list, remove}
 }
 
 func addAliasOwner(a *app, ctx executionContext, payload map[string]any) error {
 	if stringField(payload, "ownerId") != "" {
+		return nil
+	}
+	if workspaceID := ctx.workspaceID(); workspaceID != "" {
+		payload["ownerId"] = workspaceID
+		return nil
+	}
+	// When EPISMO_TOKEN is used without an explicit workspace selection, let the
+	// API resolve the token's default workspace (or personal account).
+	if ctx.Workspace == nil && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) != "" {
 		return nil
 	}
 	ownerID := ctx.Auth.AccountID
@@ -114,15 +132,15 @@ func addAliasOwner(a *app, ctx executionContext, payload map[string]any) error {
 
 func caseCommands() []*command {
 	start := apiOperation("case start", "start a research, implementation, planning, or review effort; omit --version-id without a playbook. Reuse an existing case for the same goal, then save context with case record append", nil, http.MethodPost, staticEndpoint("/v1/cases"), requestBody, true, ownerOption(), str("--version-id", "versionId", "playbook version ID"), str("--title", "title", "case title"), object("--input", "input", "case input JSON object"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
-	get := publicApiOperation("case get", "read saved case context before continuing; pass the case code (for example PANDA-317) or UUID. Check goals, constraints, decisions, artifacts, and next steps. Work readers receive the latest full report and report job; use case report list for history. Public cases return published content without login; this does not restore an agent session", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, requestNone)
+	get := publicApiOperation("case get", "read saved case context before continuing; pass the case code (for example PANDA-317) or UUID. Check goals, constraints, decisions, artifacts, and next steps. Work readers receive the latest full review and review job; use review list --case-id for history. Public cases return published content without login; this does not restore an agent session", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, requestNone)
 	list := publicApiOperation("case list", "find readable cases, including public cases without login, most recently updated first; match the intended goal before case get", nil, http.MethodGet, staticEndpoint("/v1/cases"), requestQuery, append(pagingOptions(), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable cases", "only_me", "shared", "anyone"), str("--playbook-id", "playbookId", "only cases started from this playbook"), boolOption("--archived", "archived", "list archived cases for restore or deletion"), str("--assigned-to", "assignedTo", "only cases assigned to this account"), choice("--status", "status", "case status", "open", "completed", "cancelled"))...)
 	accessGet := apiOperation("case access get", "get a case's visibility and viewer/editor grants", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/access" }, requestNone, false)
 	transfer := lockedMutation("case transfer", "change the owning person or Team while preserving additional sharing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/transfer" }, ownerOption())
 	accessSet := lockedMutation("case access set", "replace visibility and additional viewer/editor grants; use transfer to change the owner", "case-id", http.MethodPut, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/access" }, requiredOption(object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID")))
 	share := apiOperation("case share", "create a share link that redirects to the case page; case ACLs still apply", []string{"case-id"}, http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/share" }, requestBody, true)
 	assign := lockedMutation("case assign", "change which account is responsible for a case", "case-id", http.MethodPatch, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/assignee" }, requiredOption(str("--assigned-to", "assignedTo", "account responsible for the case")))
-	update := lockedMutation("case update", "update an open case's title, input, or playbook selection; resulting input must satisfy the selected version's schema", "case-id", http.MethodPatch, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, str("--title", "title", "case title"), object("--input", "input", "replace the complete case input JSON object; omission preserves it"), str("--version-id", "versionId", "attach or replace a readable, non-archived playbook version; omit to preserve it, or use --request with version_id:null to remove it"))
-	close := lockedMutation("case close", "close a case", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/close" }, choice("--status", "status", "case status", "completed", "cancelled"), array("--records", "records", "JSON array of final records"))
+	update := lockedMutation("case update", "update an open case's title, input, or playbook selection; resulting input must satisfy the selected version's schema", "case-id", http.MethodPatch, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, str("--title", "title", "case title"), object("--input", "input", "replace the complete case input JSON object; omission preserves it"), str("--version-id", "versionId", "attach or replace a readable, non-archived playbook version; omit to preserve it, or use --request with versionId:null to remove it"))
+	close := lockedMutation("case close", "close a case", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/close" }, requiredOption(choice("--status", "status", "case status", "completed", "cancelled")), array("--records", "records", "JSON array of final records"))
 	reopen := lockedMutation("case reopen", "reopen a closed case", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/reopen" })
 	archive := lockedMutation("case archive", "archive a case while retaining its work; requires editing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/archive" })
 	restore := lockedMutation("case restore", "restore an archived case without changing status, sharing, or assignment; requires editing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/restore" })
@@ -153,6 +171,7 @@ func caseHandoffCommands() []*command {
 func commandAlias(canonical *command, path string) *command {
 	alias := *canonical
 	alias.Path = path
+	alias.AliasFor = canonical.Path
 	return &alias
 }
 
@@ -197,8 +216,8 @@ func prepareCaseHandoff(inv invocation) (invocation, error) {
 func caseTaskCommands() []*command {
 	create := apiOperation("case task create", "create a work or approval task in a case", []string{"case-id"}, http.MethodPost, func(i invocation) string {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/tasks"
-	}, requestBody, true, choice("--kind", "kind", "task kind", "work", "approval"), str("--title", "title", "task title"), str("--instructions", "instructions", "task instructions"), str("--source-step-id", "sourceStepId", "four-character step ID"), str("--assigned-to", "assignedTo", "task assignee"), str("--subject-record-id", "subjectRecordId", "record this APPROVAL task is checking"))
-	listOptions := append(pagingOptions(), choice("--status", "status", "task status", "open", "completed", "cancelled", "approved", "rejected"))
+	}, requestBody, true, requiredOption(choice("--kind", "kind", "task kind", "work", "approval")), requiredOption(str("--title", "title", "task title")), str("--instructions", "instructions", "task instructions"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), str("--assigned-to", "assignedTo", "task assignee"), str("--subject-record-id", "subjectRecordId", "record this APPROVAL task is checking"))
+	listOptions := append(pagingOptions(), str("--assigned-to", "assignedTo", "assignee Account ID or me"), choice("--status", "status", "task status", "open", "completed", "cancelled", "approved", "rejected"))
 	list := apiOperation("case task list", "list tasks in a case", []string{"case-id"}, http.MethodGet, func(i invocation) string {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/tasks"
 	}, requestQuery, false, listOptions...)
@@ -213,9 +232,9 @@ func caseTaskDetailCommands() []*command {
 }
 
 func caseRecordCommands() []*command {
-	appendRecord := apiOperation("case record append", "save decisions, findings, feedback, or continuation context in an open case. kind is closed: note (commentary, an assessment, or a handoff), output (a durable deliverable), or agreement (a shared decision or commitment). activity is server-only. Use case report generate for an on-demand Epismo AI evaluation; it saves a report. Include goal, constraints, agreed decisions versus proposals, open questions, artifact references, and next step as relevant. Do not save secrets or raw transcripts", []string{"case-id"}, http.MethodPost, func(i invocation) string {
+	appendRecord := apiOperation("case record append", "save decisions, findings, feedback, or continuation context in an open case. kind is closed: note (commentary, an assessment, or a handoff), output (a durable deliverable), or agreement (a shared decision or commitment). activity is server-only. Use review run --case-id for an on-demand Epismo AI evaluation; it saves a review. Include goal, constraints, agreed decisions versus proposals, open questions, artifact references, and next step as relevant. Do not save secrets or raw transcripts", []string{"case-id"}, http.MethodPost, func(i invocation) string {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/records"
-	}, requestBody, true, str("--task-id", "taskId", "task this record belongs to"), str("--source-step-id", "sourceStepId", "four-character step ID"), choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
+	}, requestBody, true, str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), requiredOption(choice("--kind", "kind", "record kind", "note", "output", "agreement")), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
 	listOptions := append(pagingOptions(), choice("--scope", "scope", "handoff scope", "self", "ancestors", "descendants", "neighbors", "connected"), str("--task-id", "taskId", "task ID"), str("--created-by", "createdBy", "creator Account ID or me"), csv("--kinds", "kinds", "comma-separated record kinds (note, output, activity, agreement)"), csv("--origins", "origins", "comma-separated origins"), defaultOption(choice("--order", "order", "sort order", "asc", "desc"), "desc"))
 	list := publicApiOperation("case record list", "read saved decisions and progress in a case; follow pagination for additional context and distinguish current decisions from superseded proposals", []string{"case-id"}, http.MethodGet, func(i invocation) string {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/records"
@@ -238,7 +257,8 @@ func taskCommands() []*command {
 	create := apiOperation("task create", "create a work or approval task in a case", nil, http.MethodPost, func(i invocation) string {
 		caseID := strings.TrimSpace(i.text("caseId"))
 		return "/v1/cases/" + escaped(caseID) + "/tasks"
-	}, requestBody, true, str("--case-id", "caseId", "case ID"), choice("--kind", "kind", "task kind", "work", "approval"), str("--title", "title", "task title"), str("--instructions", "instructions", "task instructions"), str("--source-step-id", "sourceStepId", "four-character step ID"), str("--assigned-to", "assignedTo", "task assignee"), str("--subject-record-id", "subjectRecordId", "record this APPROVAL task is checking"))
+	}, requestBody, true, str("--case-id", "caseId", "case ID"), requiredOption(choice("--kind", "kind", "task kind", "work", "approval")), requiredOption(str("--title", "title", "task title")), str("--instructions", "instructions", "task instructions"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), str("--assigned-to", "assignedTo", "task assignee"), str("--subject-record-id", "subjectRecordId", "record this APPROVAL task is checking"))
+	create.AliasFor = "case task create"
 	create.Prepare = requireField("caseId", "Pass --case-id <case-id> or use `epismo case task create <case-id>`.")
 	listOptions := append(pagingOptions(), str("--case-id", "caseId", "case ID"), str("--assigned-to", "assignedTo", "assignee Account ID or me"), choice("--status", "status", "task status", "open", "completed", "cancelled", "approved", "rejected"))
 	list := &command{Path: "task list", Summary: "list your assigned tasks across cases", Options: listOptions, Input: &inputSpec{Help: "query-parameters JSON object, @file, or - for stdin"}, Run: func(a *app, inv invocation) (any, error) {
@@ -246,14 +266,14 @@ func taskCommands() []*command {
 		if err != nil {
 			return nil, err
 		}
-		if strings.TrimSpace(stringField(payload, "caseId")) == "" && strings.TrimSpace(stringField(payload, "assignedTo")) == "" {
-			payload["assignedTo"] = "me"
+		if err := defaultListActor(payload, "assignedTo", "caseId"); err != nil {
+			return nil, err
 		}
 		ctx, err := a.context()
 		if err != nil {
 			return nil, err
 		}
-		return pagedRequest(a, http.MethodGet, "/v1/tasks", ctx, payload)
+		return pagedRequest(a, http.MethodGet, "/v1/tasks", ctx, payload, "pageSize")
 	}}
 	details := caseTaskDetailCommands()
 	return []*command{create, list, commandAlias(details[0], "task get"), commandAlias(details[1], "task update"), commandAlias(details[2], "task set status")}
@@ -263,13 +283,15 @@ func recordCommands() []*command {
 	appendRecord := apiOperation("record append", "append a record to a case", nil, http.MethodPost, func(i invocation) string {
 		caseID := strings.TrimSpace(i.text("caseId"))
 		return "/v1/cases/" + escaped(caseID) + "/records"
-	}, requestBody, true, str("--case-id", "caseId", "case ID"), str("--task-id", "taskId", "task this record belongs to"), str("--source-step-id", "sourceStepId", "four-character step ID"), choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
+	}, requestBody, true, str("--case-id", "caseId", "case ID"), str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), requiredOption(choice("--kind", "kind", "record kind", "note", "output", "agreement")), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
+	appendRecord.AliasFor = "case record append"
 	appendRecord.Prepare = requireField("caseId", "Pass --case-id <case-id> or use `epismo case record append <case-id>`.")
 	listOptions := append(pagingOptions(), str("--case-id", "caseId", "case ID"), choice("--scope", "scope", "handoff scope", "self", "ancestors", "descendants", "neighbors", "connected"), str("--task-id", "taskId", "task ID"), str("--created-by", "createdBy", "creator Account ID or me"), csv("--kinds", "kinds", "comma-separated record kinds (note, output, activity, agreement)"), csv("--origins", "origins", "comma-separated origins"), defaultOption(choice("--order", "order", "sort order", "asc", "desc"), "desc"))
-	list := apiOperation("record list", "list records in a case", nil, http.MethodGet, func(i invocation) string {
+	list := publicApiOperation("record list", "list records in a case", nil, http.MethodGet, func(i invocation) string {
 		caseID := strings.TrimSpace(i.text("caseId"))
 		return "/v1/cases/" + escaped(caseID) + "/records"
-	}, requestQuery, false, listOptions...)
+	}, requestQuery, listOptions...)
+	list.AliasFor = "case record list"
 	list.Prepare = requireField("caseId", "Pass --case-id <case-id> or use `epismo case record list <case-id>`.")
 	update := apiOperation("record update", "edit a record you created. Kind, content, and structured data may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, func(i invocation) string {
 		return "/v1/records/" + escaped(i.positional(0))
@@ -277,6 +299,8 @@ func recordCommands() []*command {
 	deleteRecord := apiOperation("record delete", "redact a record you created. The id remains as a tombstone for references", []string{"record-id"}, http.MethodDelete, func(i invocation) string {
 		return "/v1/records/" + escaped(i.positional(0))
 	}, requestBody, true)
+	update.AliasFor = "case record update"
+	deleteRecord.AliasFor = "case record delete"
 	return []*command{appendRecord, list, update, deleteRecord}
 }
 
@@ -303,25 +327,53 @@ func suggestionCommands() []*command {
 	create := apiOperation("suggestion create", "propose a change to a playbook against an immutable base version", nil, http.MethodPost, func(i invocation) string {
 		playbookID := strings.TrimSpace(i.text("playbookId"))
 		return "/v1/playbooks/" + escaped(playbookID) + "/suggestions"
-	}, requestBody, true, str("--playbook-id", "playbookId", "playbook ID"), str("--base-version-id", "baseVersionId", "base version ID"), str("--target-step-id", "targetStepId", "target step ID"), str("--title", "title", "suggestion title"), str("--content", "content", "suggestion content"))
+	}, requestBody, true, str("--playbook-id", "playbookId", "playbook ID"), requiredOption(str("--base-version-id", "baseVersionId", "base version ID")), str("--target-checkpoint-id", "targetCheckpointId", "target checkpoint ID"), requiredOption(str("--title", "title", "suggestion title")), requiredOption(str("--content", "content", "suggestion content")))
+	create.AliasFor = "playbook suggestion create"
 	create.Prepare = requireField("playbookId", "Pass --playbook-id <playbook-id> or use `epismo playbook suggestion create <playbook-id>`.")
 	listOptions := append(pagingOptions(), str("--playbook-id", "playbookId", "playbook ID"), str("--author-id", "authorId", "author Account ID or me"), choice("--view", "view", "suggestion view (inbox or sent)", "inbox", "sent"), csv("--statuses", "statuses", "comma-separated statuses"))
 	list := apiOperation("suggestion list", "list suggestions across playbooks", nil, http.MethodGet, staticEndpoint("/v1/suggestions"), requestQuery, false, listOptions...)
-	listRun := list.Run
 	list.Run = func(a *app, inv invocation) (any, error) {
-		if !inv.Present["playbookId"] && !inv.Present["authorId"] && !inv.Present["view"] {
-			inv.Values["authorId"], inv.Present["authorId"] = "me", true
+		payload, err := inv.payload(a)
+		if err != nil {
+			return nil, err
 		}
-		return listRun(a, inv)
+		if err := defaultListActor(payload, "authorId", "playbookId", "view"); err != nil {
+			return nil, err
+		}
+		ctx, err := a.context()
+		if err != nil {
+			return nil, err
+		}
+		return pagedRequest(a, http.MethodGet, "/v1/suggestions", ctx, payload, "pageSize")
 	}
 	details := playbookSuggestionDetailCommands()
 	return []*command{create, commandAlias(details[0], "suggestion get"), list, commandAlias(details[1], "suggestion update"), commandAlias(details[2], "suggestion resolve")}
 }
 
+// Validate the merged flags and JSON before turning selectors into URL strings.
+func defaultListActor(payload map[string]any, actor string, selectors ...string) error {
+	selected := false
+	for _, field := range append(selectors, actor) {
+		value, present := payload[field]
+		if !present {
+			continue
+		}
+		s, ok := value.(string)
+		if !ok || strings.TrimSpace(s) == "" {
+			return &Error{Code: "INVALID_INPUT", Message: fmt.Sprintf("%s must be a non-empty string.", field), ExitCode: 1}
+		}
+		selected = true
+	}
+	if !selected {
+		payload[actor] = "me"
+	}
+	return nil
+}
+
 func playbookSuggestionCommands() []*command {
 	create := apiOperation("playbook suggestion create", "propose a change to a playbook against an immutable base version", []string{"playbook-id"}, http.MethodPost, func(i invocation) string {
 		return "/v1/playbooks/" + escaped(i.positional(0)) + "/suggestions"
-	}, requestBody, true, str("--base-version-id", "baseVersionId", "base version ID"), str("--target-step-id", "targetStepId", "target step ID"), str("--title", "title", "suggestion title"), str("--content", "content", "suggestion content"))
+	}, requestBody, true, requiredOption(str("--base-version-id", "baseVersionId", "base version ID")), str("--target-checkpoint-id", "targetCheckpointId", "target checkpoint ID"), requiredOption(str("--title", "title", "suggestion title")), requiredOption(str("--content", "content", "suggestion content")))
 	listOptions := append(pagingOptions(), str("--author-id", "authorId", "author Account ID or me"), choice("--view", "view", "suggestion view (inbox or sent)", "inbox", "sent"), csv("--statuses", "statuses", "comma-separated statuses"))
 	list := apiOperation("playbook suggestion list", "list suggestions for a playbook", []string{"playbook-id"}, http.MethodGet, func(i invocation) string {
 		return "/v1/playbooks/" + escaped(i.positional(0)) + "/suggestions"
@@ -332,7 +384,7 @@ func playbookSuggestionCommands() []*command {
 func playbookSuggestionDetailCommands() []*command {
 	get := apiOperation("playbook suggestion get", "get a suggestion and its resolution state", []string{"suggestion-id"}, http.MethodGet, func(i invocation) string { return "/v1/suggestions/" + escaped(i.positional(0)) }, requestNone, false)
 	update := apiOperation("playbook suggestion update", "edit your own open suggestion", []string{"suggestion-id"}, http.MethodPatch, func(i invocation) string { return "/v1/suggestions/" + escaped(i.positional(0)) }, requestBody, true, str("--title", "title", "suggestion title"), str("--content", "content", "suggestion content"))
-	resolve := apiOperation("playbook suggestion resolve", "apply, decline, archive, or reopen a suggestion", []string{"suggestion-id"}, http.MethodPost, func(i invocation) string { return "/v1/suggestions/" + escaped(i.positional(0)) + "/resolve" }, requestBody, true, choice("--status", "status", "resolution status", "open", "applied", "declined", "archived"), str("--result-version-id", "resultVersionId", "version published from it"))
+	resolve := apiOperation("playbook suggestion resolve", "apply, decline, archive, or reopen a suggestion", []string{"suggestion-id"}, http.MethodPost, func(i invocation) string { return "/v1/suggestions/" + escaped(i.positional(0)) + "/resolve" }, requestBody, true, requiredOption(choice("--status", "status", "resolution status", "open", "applied", "declined", "archived")), str("--result-version-id", "resultVersionId", "version published from it"))
 	return []*command{get, update, resolve}
 }
 

@@ -19,15 +19,48 @@ func buildCommands() []*command {
 	commands = append(commands, sharedTeamCommands()...)
 	commands = append(commands, caseCommands()...)
 	commands = append(commands, caseSourceCommands()...)
-	commands = append(commands, reportCommands()...)
-	memoryPaging := pagingOptions()
-	memoryPaging[0].Field = "page_size"
-	commands = append(commands, apiOperation("memory list", "list memories in your active personal or workspace space, or in a team you belong to", nil, http.MethodGet, func(invocation) string {
-		return "/v1/memories"
-	}, requestQuery, false, append(memoryPaging,
-		str("--space-id", "space_id", "team ID in the active workspace"),
-		str("--query", "query", "search memory content"),
-	)...))
+	commands = append(commands, reviewCommands()...)
+	memoryScope := str("--scope-id", "scopeId", "target scope UUID (personal Space or team ID in the active workspace)")
+	commands = append(commands,
+		apiOperation("memory list", "list Core Memory notes in your active personal or workspace space, or in a team you belong to", nil, http.MethodGet, func(invocation) string {
+			return "/v1/memories"
+		}, requestQuery, false, append(pagingOptions(),
+			memoryScope,
+			str("--query", "query", "search memory title or content"),
+		)...),
+		apiOperation("memory create", "create a Core Memory note in an authorized scope", nil, http.MethodPost, func(invocation) string {
+			return "/v1/memories"
+		}, requestBody, false,
+			memoryScope,
+			str("--title", "title", "optional short heading (max 160 bytes)"),
+			requiredOption(str("--content", "content", "Markdown note body (1 to 4,000 bytes)")),
+		),
+		apiOperation("memory update", "update a Core Memory note in an authorized scope", []string{"memory-id"}, http.MethodPatch, func(i invocation) string {
+			return "/v1/memories/" + escaped(i.positional(0))
+		}, requestBody, false,
+			memoryScope,
+			str("--title", "title", "optional replacement heading (max 160 bytes)"),
+			requiredOption(str("--content", "content", "replacement Markdown note body (1 to 4,000 bytes)")),
+			integer("--lock-version", "lockVersion", "optional expected lockVersion for optimistic concurrency"),
+		),
+		apiOperation("memory delete", "delete a Core Memory note from an authorized scope", []string{"memory-id"}, http.MethodDelete, func(i invocation) string {
+			return "/v1/memories/" + escaped(i.positional(0))
+		}, requestQuery, false,
+			memoryScope,
+		),
+	)
+	findingScope := str("--scope-id", "scopeId", "target scope UUID (personal Space or team ID in the active workspace)")
+	commands = append(commands,
+		apiOperation("finding list", "list active review findings in an authorized scope", nil, http.MethodGet, func(invocation) string {
+			return "/v1/findings"
+		}, requestQuery, false, append(pagingOptions(), findingScope, str("--review-id", "reviewId", "filter by the originating review UUID"))...),
+		apiOperation("finding graph get", "get the Finding Graph and supporting findings for an authorized scope", nil, http.MethodGet, func(invocation) string {
+			return "/v1/findings/graph"
+		}, requestQuery, false, findingScope),
+		apiOperation("finding delete", "remove a finding from active use", []string{"finding-id"}, http.MethodDelete, func(i invocation) string {
+			return "/v1/findings/" + escaped(i.positional(0))
+		}, requestQuery, false, findingScope),
+	)
 	commands = append(commands, caseHandoffCommands()...)
 	commands = append(commands, caseTaskCommands()...)
 	commands = append(commands, caseRecordCommands()...)
@@ -43,39 +76,29 @@ func buildCommands() []*command {
 
 func enrichCommands(commands []*command) []*command {
 	examples := map[string][]string{
-		"report team act":          {"epismo -w acme report team act REPORT_ID --proposal-id PROPOSAL_ID --action create"},
-		"report team generate":     {"epismo -w acme report team generate TEAM_ID"},
-		"report team get":          {"epismo -w acme report team get TEAM_ID --job-id JOB_ID", "epismo -w acme report team get TEAM_ID --report-id REPORT_ID"},
-		"report team list":         {"epismo -w acme report team list TEAM_ID --page-size 20"},
-		"playbook search":          {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
-		"playbook create":          {`epismo playbook create --owner me --definition '{"title":"Onboarding","steps":[]}'`, "epismo playbook create --owner me --request @playbook.json"},
-		"case start":               {"epismo case start --owner me --title 'Team invitation design'", "epismo case start --owner me --version-id VERSION_ID"},
-		"case update":              {`epismo case update CASE_ID --input '{"customer":"Acme"}' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --input '{"customer":"Acme"}' --lock-version 1`},
-		"case list":                {"epismo case list --assigned-to me --status open"},
-		"case get":                 {"epismo case get CASE_ID"},
-		"case source link":         {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://docs.google.com/document/d/FILE_ID/edit"},
-		"case source unlink":       {"epismo case source unlink CASE_ID SOURCE_ID"},
-		"case source refresh":      {"epismo case source refresh CASE_ID SOURCE_ID"},
-		"case source get":          {"epismo case source get CASE_ID SOURCE_ID"},
-		"report feedback create":   {"epismo report feedback create REPORT_ID --content 'Evidence is missing'"},
-		"report feedback list":     {"epismo report feedback list REPORT_ID"},
-		"report feedback delete":   {"epismo report feedback delete REPORT_ID FEEDBACK_UUID"},
-		"report case get":          {"epismo report case get CASE_ID", "epismo report case get CASE_ID --report-id REPORT_ID"},
-		"report case list":         {"epismo report case list CASE_ID --page-size 20"},
-		"report case generate":     {"epismo report case generate CASE_ID"},
-		"report case act":          {"epismo report case act CASE_ID --report-id REPORT_ID --proposal-id PROPOSAL_ID --action create"},
-		"case report get":          {"epismo case report get CASE_ID", "epismo case report get CASE_ID --report-id REPORT_ID"},
-		"report personal generate": {"epismo report personal generate", "epismo -w acme report personal generate"},
-		"report personal act":      {"epismo report personal act REPORT_ID --proposal-id PROPOSAL_ID --action create"},
-		"case report list":         {"epismo case report list CASE_ID --page-size 20"},
-		"case report generate":     {"epismo case report generate CASE_ID"},
-		"case report act":          {"epismo case report act CASE_ID --report-id REPORT_ID --proposal-id PROPOSAL_ID --action create"},
-		"case handoff create":      {"epismo case handoff create SALES_CASE_ID --to-case-id ENGINEERING_CASE_ID", "epismo case handoff create ENGINEERING_CASE_ID --from-case-id SALES_CASE_ID"},
-		"case task set status":     {"epismo case task set status TASK_ID --status approved --lock-version LOCK_VERSION"},
-		"case record append":       {`epismo case record append CASE_ID --kind note --origin agent --content 'Goal: team invitations. Decision: reuse existing email flow. Open: expiry behavior. Next: inspect invitation code.'`, `epismo case record append CASE_ID --kind note --origin agent --content 'Assessment: shared evidence is sufficient; see the cited results.'`, "epismo case record append CASE_ID --request @record.json"},
-		"case record update":       {`epismo case record update RECORD_ID --content 'Updated decision'`},
-		"case record delete":       {"epismo case record delete RECORD_ID"},
-		"workspace list":           {"epismo workspace list --output table", "epismo --workspace acme workspace member list"},
+		"review get":             {"epismo review get --job-id JOB_ID", "epismo review get --review-id REVIEW_ID", "epismo review get --personal"},
+		"review list":            {"epismo review list", "epismo review list --case-id CASE_ID --page-size 20"},
+		"review run":             {"epismo review run --personal", "epismo review run --case-id CASE_ID", "epismo -w acme review run --team-id TEAM_ID"},
+		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
+		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
+		"playbook create":        {`epismo playbook create --owner me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --owner me --request @playbook.json"},
+		"case start":             {"epismo case start --owner me --title 'Team invitation design'", "epismo case start --owner me --version-id VERSION_ID"},
+		"case update":            {`epismo case update CASE_ID --input '{"customer":"Acme"}' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --input '{"customer":"Acme"}' --lock-version 1`},
+		"case list":              {"epismo case list --assigned-to me --status open"},
+		"case get":               {"epismo case get CASE_ID"},
+		"case source link":       {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://discord.com/channels/123456789012345678/234567890123456789/345678901234567890"},
+		"case source unlink":     {"epismo case source unlink CASE_ID SOURCE_ID"},
+		"case source refresh":    {"epismo case source refresh CASE_ID SOURCE_ID"},
+		"case source get":        {"epismo case source get CASE_ID SOURCE_ID"},
+		"review feedback create": {"epismo review feedback create REVIEW_ID --content 'Evidence is missing'"},
+		"review feedback list":   {"epismo review feedback list REVIEW_ID"},
+		"review feedback delete": {"epismo review feedback delete REVIEW_ID FEEDBACK_UUID"},
+		"case handoff create":    {"epismo case handoff create SALES_CASE_ID --to-case-id ENGINEERING_CASE_ID", "epismo case handoff create ENGINEERING_CASE_ID --from-case-id SALES_CASE_ID"},
+		"case task set status":   {"epismo case task set status TASK_ID --status approved --lock-version LOCK_VERSION"},
+		"case record append":     {`epismo case record append CASE_ID --kind note --origin agent --content 'Goal: team invitations. Decision: reuse existing email flow. Open: expiry behavior. Next: inspect invitation code.'`, `epismo case record append CASE_ID --kind note --origin agent --content 'Assessment: shared evidence is sufficient; see the cited results.'`, "epismo case record append CASE_ID --request @record.json"},
+		"case record update":     {`epismo case record update RECORD_ID --content 'Updated decision'`},
+		"case record delete":     {"epismo case record delete RECORD_ID"},
+		"workspace list":         {"epismo workspace list --output table", "epismo --workspace acme workspace member list"},
 	}
 	for _, command := range commands {
 		if values, ok := examples[command.Path]; ok {
@@ -87,7 +110,7 @@ func enrichCommands(commands []*command) []*command {
 }
 
 func requiresConfirmation(path string) bool {
-	for _, token := range []string{" disconnect", " unlink", " archive", " delete", " remove", " revoke", " close", " acl", " access set", " set status", "workspace clear"} {
+	for _, token := range []string{" disconnect", " unlink", " archive", " delete", " remove", " revoke", " close", " discard", " cancel", " acl", " access set", " set status", "workspace clear"} {
 		if strings.Contains(" "+path, token) {
 			return true
 		}
@@ -124,7 +147,7 @@ func completionScript(shell string) string {
 }
 
 func buildCommandWords() []string {
-	return []string{"login", "logout", "whoami", "workspace", "team", "case", "playbook", "task", "record", "suggestion", "token", "credit", "doctor", "examples", "completion", "docs", "update"}
+	return []string{"login", "logout", "whoami", "workspace", "team", "case", "review", "playbook", "task", "suggestion", "token", "credit", "memory", "finding", "doctor", "examples", "completion", "docs", "update"}
 }
 
 func doctorCommand() *command {
@@ -140,7 +163,7 @@ func doctorCommand() *command {
 			result["authenticationError"] = errorPayload(normalizeError(authErr))
 			return result, nil
 		}
-		result["workspaceId"] = ctx.WorkspaceID
+		result["workspaceId"] = ctx.workspaceID()
 		return result, nil
 	}}
 }
@@ -195,8 +218,8 @@ func whoamiCommand() *command {
 			defaultID = config.DefaultWorkspace.ID
 		}
 		effective := any(nil)
-		if ctx.WorkspaceID != "" {
-			effective = ctx.WorkspaceID
+		if workspaceID := ctx.workspaceID(); workspaceID != "" {
+			effective = workspaceID
 		}
 		expires := any(nil)
 		if ctx.Auth.ExpiresAt != "" {
@@ -210,7 +233,8 @@ func whoamiCommand() *command {
 		if value := stringField(user, "account_id"); value != "" {
 			accountID = value
 		}
-		return map[string]any{"auth": map[string]any{"mode": "oauth", "expiresAt": expires}, "user": map[string]any{"id": stringField(user, "sub"), "email": user["email"], "username": user["username"], "handle": handle, "accountId": accountID}, "defaultWorkspaceId": defaultID, "defaultWorkspaceApplied": strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "", "effectiveWorkspaceId": effective, "workspaces": mapsToAny(workspaces)}, nil
+		defaultApplied := strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "" && strings.TrimSpace(a.options.Workspace) == "" && strings.TrimSpace(os.Getenv("EPISMO_WORKSPACE")) == ""
+		return map[string]any{"auth": map[string]any{"mode": "oauth", "expiresAt": expires}, "user": map[string]any{"id": stringField(user, "sub"), "email": user["email"], "username": user["username"], "handle": handle, "accountId": accountID}, "defaultWorkspaceId": defaultID, "defaultWorkspaceApplied": defaultApplied, "effectiveWorkspaceId": effective, "workspaces": mapsToAny(workspaces)}, nil
 	}}
 }
 
@@ -405,7 +429,7 @@ func selectedWorkspaceRequest(a *app, workspaceID, method, suffix string, body a
 		return nil, err
 	}
 	if workspaceID == "" {
-		workspaceID = ctx.WorkspaceID
+		workspaceID = ctx.workspaceID()
 	}
 	if workspaceID == "" {
 		return nil, &Error{Code: "INVALID_INPUT", Message: "No workspace selected.", Hint: "Run `epismo workspace use <workspace-id>` first, or pass --workspace-id.", ExitCode: 1}
@@ -450,14 +474,14 @@ func teamListCommand() *command {
 	return apiOperation("team list", "list teams visible in the selected workspace", nil, http.MethodGet, staticEndpoint("/v1/teams"), requestNone, false)
 }
 func teamCreateCommand() *command {
-	return apiOperation("team create", "create a team in the selected workspace", nil, http.MethodPost, staticEndpoint("/v1/teams"), requestBody, false, str("--name", "name", "team name"), str("--description", "description", "team description"), boolOption("--universal", "universal", "automatically include all current and future workspace members (owner/admin only)"))
+	return apiOperation("team create", "create a team in the selected workspace", nil, http.MethodPost, staticEndpoint("/v1/teams"), requestBody, false, requiredOption(str("--name", "name", "team name")), str("--description", "description", "team description"), boolOption("--universal", "universal", "automatically include all current and future workspace members (owner/admin only)"))
 }
 func teamUpdateCommand() *command {
 	return apiOperation("team update", "update a team you can access", []string{"team-id"}, http.MethodPatch, func(i invocation) string { return "/v1/teams/" + escaped(i.positional(0)) }, requestBody, false, str("--name", "name", "updated team name"), str("--description", "description", "updated team description"), boolOption("--universal", "universal", "automatically include all current and future workspace members (owner/admin only)"))
 }
 
 func teamMemberListCommand() *command {
-	cmd := apiOperation("team member list", "list members across one or more teams", nil, http.MethodPost, staticEndpoint("/v1/teams/members/list"), requestBody, false, csv("--team-ids", "teamIds", "JSON array or comma-separated team ids"))
+	cmd := apiOperation("team member list", "list members across one or more teams", nil, http.MethodPost, staticEndpoint("/v1/teams/members/list"), requestBody, false, requiredOption(csv("--team-ids", "teamIds", "JSON array or comma-separated team ids")))
 	cmd.Safety.DryRun = false // This POST is a read-only batch lookup.
 	old := cmd.Run
 	cmd.Run = func(a *app, inv invocation) (any, error) {
@@ -474,7 +498,7 @@ func teamMemberListCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		return a.client.request(http.MethodPost, withWorkspace("/v1/teams/members/list", ctx.WorkspaceID), ctx.Auth.AccessToken, map[string]any{"teamIds": ids})
+		return a.client.request(http.MethodPost, withWorkspace("/v1/teams/members/list", ctx.Workspace), ctx.Auth.AccessToken, map[string]any{"teamIds": ids})
 	}
 	return cmd
 }
@@ -485,9 +509,8 @@ func teamMemberUpdateCommand() *command {
 	return &command{
 		Path:    "team member update",
 		Summary: "update a team member's responsibility",
-		Args:    []string{"user-id"},
+		Args:    []string{"team-id", "user-id"},
 		Options: []optionSpec{
-			requiredOption(str("--team-id", "teamId", "team id")),
 			requiredOption(str("--responsibility", "responsibility", "member responsibility within the team (pass empty string to clear)")),
 			workspaceIDOption(),
 		},
@@ -497,26 +520,31 @@ func teamMemberUpdateCommand() *command {
 			if err != nil {
 				return nil, err
 			}
-			workspaceID := strings.TrimSpace(inv.text("workspaceId"))
-			if workspaceID == "" {
-				workspaceID = ctx.WorkspaceID
-			}
-			if workspaceID == "" && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "" {
+			workspace := ctx.selectWorkspace(inv.text("workspaceId"))
+			if (workspace != nil && *workspace == "") || (workspace == nil && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "") {
 				return nil, &Error{Code: "INVALID_INPUT", Message: "No workspace selected.", Hint: "Run `epismo workspace use <workspace-id>` first, or pass --workspace-id.", ExitCode: 1}
 			}
-			userID := strings.TrimSpace(inv.positional(0))
+			teamID := strings.TrimSpace(inv.positional(0))
+			if teamID == "" {
+				return nil, &Error{Code: "INVALID_INPUT", Message: "<team-id> is required.", ExitCode: 1}
+			}
+			userID := strings.TrimSpace(inv.positional(1))
 			if userID == "" {
 				return nil, &Error{Code: "INVALID_INPUT", Message: "<user-id> is required.", ExitCode: 1}
 			}
-			path := "/v1/teams/" + escaped(inv.text("teamId")) + "/members/" + escaped(userID)
+			path := "/v1/teams/" + escaped(teamID) + "/members/" + escaped(userID)
 			body := map[string]any{"responsibility": inv.text("responsibility")}
-			return a.client.request(http.MethodPatch, withWorkspace(path, workspaceID), ctx.Auth.AccessToken, body)
+			return a.client.request(http.MethodPatch, withWorkspace(path, workspace), ctx.Auth.AccessToken, body)
 		},
 	}
 }
 func teamMemberMutation(name, method string) *command {
-	return &command{Path: "team member " + name, Summary: name + " member(s) in a team", Args: []string{"user-ids"}, Options: []optionSpec{requiredOption(str("--team-id", "teamId", "team id")), workspaceIDOption()}, Safety: commandSafety{DryRun: true}, Run: func(a *app, inv invocation) (any, error) {
-		users, err := stringArray(inv.positional(0), "<user-ids>")
+	return &command{Path: "team member " + name, Summary: name + " member(s) in a team", Args: []string{"team-id", "user-ids"}, Options: []optionSpec{workspaceIDOption()}, Safety: commandSafety{DryRun: true}, Run: func(a *app, inv invocation) (any, error) {
+		teamID := strings.TrimSpace(inv.positional(0))
+		if teamID == "" {
+			return nil, &Error{Code: "INVALID_INPUT", Message: "<team-id> is required.", ExitCode: 1}
+		}
+		users, err := stringArray(inv.positional(1), "<user-ids>")
 		if err != nil {
 			return nil, err
 		}
@@ -524,21 +552,18 @@ func teamMemberMutation(name, method string) *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(inv.text("workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
-		if workspaceID == "" && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "" {
+		workspace := ctx.selectWorkspace(inv.text("workspaceId"))
+		if (workspace != nil && *workspace == "") || (workspace == nil && strings.TrimSpace(os.Getenv("EPISMO_TOKEN")) == "") {
 			return nil, &Error{Code: "INVALID_INPUT", Message: "No workspace selected.", Hint: "Run `epismo workspace use <workspace-id>` first, or pass --workspace-id.", ExitCode: 1}
 		}
-		path := "/v1/teams/" + escaped(inv.text("teamId")) + "/members"
+		path := "/v1/teams/" + escaped(teamID) + "/members"
 		var body any
 		if method == http.MethodPut {
 			body = map[string]any{"userIds": users}
 		} else {
 			path += "?userIds=" + url.QueryEscape(strings.Join(users, ","))
 		}
-		return a.client.request(method, withWorkspace(path, workspaceID), ctx.Auth.AccessToken, body)
+		return a.client.request(method, withWorkspace(path, workspace), ctx.Auth.AccessToken, body)
 	}}
 }
 
@@ -546,7 +571,7 @@ func creditBalanceCommand() *command {
 	return apiOperation("credit balance", "show current credit balance", nil, http.MethodGet, staticEndpoint("/v1/credits"), requestNone, false)
 }
 func creditCheckoutCommand() *command {
-	cmd := apiOperation("credit checkout", "start a credit purchase and get a checkout URL", nil, http.MethodPost, staticEndpoint("/v1/credits"), requestBody, false, integer("--quantity", "quantity", "Number of credits to add"))
+	cmd := apiOperation("credit checkout", "start a credit purchase and get a checkout URL", nil, http.MethodPost, staticEndpoint("/v1/credits"), requestBody, false, requiredOption(integer("--quantity", "quantity", "Number of credits to add")))
 	cmd.Run = func(a *app, inv invocation) (any, error) {
 		payload, err := inv.payload(a)
 		if err != nil {
@@ -563,7 +588,7 @@ func creditCheckoutCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		return a.client.request(http.MethodPost, withWorkspace("/v1/credits", ctx.WorkspaceID), ctx.Auth.AccessToken, map[string]any{"quantity": quantity})
+		return a.client.request(http.MethodPost, withWorkspace("/v1/credits", ctx.Workspace), ctx.Auth.AccessToken, map[string]any{"quantity": quantity})
 	}
 	return cmd
 }
@@ -578,13 +603,13 @@ func tokenCreateCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(stringField(payload, "workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
 		body := map[string]any{}
-		if workspaceID != "" {
-			body["workspaceId"] = workspaceID
+		if workspace := ctx.selectWorkspace(stringField(payload, "workspaceId")); workspace != nil {
+			if *workspace == "" {
+				body["workspaceId"] = nil
+			} else {
+				body["workspaceId"] = *workspace
+			}
 		}
 		return a.client.request(http.MethodPost, "/v1/cli/tokens", ctx.Auth.AccessToken, body)
 	}
@@ -602,11 +627,8 @@ func tokenListCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(stringField(payload, "workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
-		return a.client.request(http.MethodGet, withWorkspace("/v1/cli/tokens", workspaceID), ctx.Auth.AccessToken, nil)
+		workspace := ctx.selectWorkspace(stringField(payload, "workspaceId"))
+		return a.client.request(http.MethodGet, withWorkspace("/v1/cli/tokens", workspace), ctx.Auth.AccessToken, nil)
 	}
 	return cmd
 }
@@ -622,11 +644,8 @@ func tokenRevokeCommand() *command {
 		if err != nil {
 			return nil, err
 		}
-		workspaceID := strings.TrimSpace(stringField(payload, "workspaceId"))
-		if workspaceID == "" {
-			workspaceID = ctx.WorkspaceID
-		}
-		return a.client.request(http.MethodDelete, withWorkspace("/v1/cli/tokens/"+escaped(inv.positional(0)), workspaceID), ctx.Auth.AccessToken, nil)
+		workspace := ctx.selectWorkspace(stringField(payload, "workspaceId"))
+		return a.client.request(http.MethodDelete, withWorkspace("/v1/cli/tokens/"+escaped(inv.positional(0)), workspace), ctx.Auth.AccessToken, nil)
 	}
 	return cmd
 }

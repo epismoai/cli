@@ -44,6 +44,12 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"case transfer":                {"post", "/v1/cases/{caseId}/transfer"},
 		"playbook transfer":            {"post", "/v1/playbooks/{playbookId}/transfer"},
 		"memory list":                  {"get", "/v1/memories"},
+		"memory create":                {"post", "/v1/memories"},
+		"memory update":                {"patch", "/v1/memories/{memoryId}"},
+		"memory delete":                {"delete", "/v1/memories/{memoryId}"},
+		"finding list":                 {"get", "/v1/findings"},
+		"finding graph get":            {"get", "/v1/findings/graph"},
+		"finding delete":               {"delete", "/v1/findings/{findingId}"},
 		"workspace list":               {"get", "/v1/workspaces"},
 		"workspace use":                {"get", "/v1/workspaces"},
 		"workspace create":             {"post", "/v1/workspaces"},
@@ -60,8 +66,8 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"team invitation get":          {"get", "/v1/invitations/{token}"},
 		"team invitation accept":       {"post", "/v1/invitations/{token}/accept"},
 		"team disconnect":              {"delete", "/v1/teams/{teamId}/connection"},
-		"playbook copy":                {"post", "/v1/playbooks/{id}/copies"},
-		"playbook copies list":         {"get", "/v1/playbooks/{id}/copies"},
+		"playbook copy":                {"post", "/v1/playbooks/{playbookId}/copies"},
+		"playbook copies list":         {"get", "/v1/playbooks/{playbookId}/copies"},
 		"team list":                    {"get", "/v1/teams"},
 		"team create":                  {"post", "/v1/teams"},
 		"team update":                  {"patch", "/v1/teams/{teamId}"},
@@ -96,27 +102,20 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"playbook alias delete":        {"delete", "/v1/aliases/{alias}"},
 		"case start":                   {"post", "/v1/cases"},
 		"case get":                     {"get", "/v1/cases/{caseId}"},
-		"report feedback create":       {"post", "/v1/reports/{reportId}/feedback"},
-		"report feedback list":         {"get", "/v1/reports/{reportId}/feedback"},
-		"report feedback delete":       {"delete", "/v1/reports/{reportId}/feedback/{feedbackId}"},
-		"report delete":                {"delete", "/v1/reports/{reportId}"},
-		"report cancel":                {"post", "/v1/reports/jobs/{jobId}/cancel"},
-		"report team act":              {"post", "/v1/reports/{reportId}/actions"},
-		"report team get":              {"get", "/v1/teams/{teamId}/report"},
-		"report team list":             {"get", "/v1/teams/{teamId}/report/history"},
-		"report team generate":         {"post", "/v1/teams/{teamId}/report"},
-		"report personal get":          {"get", "/v1/reports/personal"},
-		"report personal list":         {"get", "/v1/reports/personal/history"},
-		"report personal act":          {"post", "/v1/reports/{reportId}/actions"},
-		"report personal generate":     {"post", "/v1/reports/personal"},
-		"report case get":              {"get", "/v1/cases/{caseId}/report"},
-		"report case list":             {"get", "/v1/cases/{caseId}/report/history"},
-		"report case generate":         {"post", "/v1/cases/{caseId}/report"},
-		"report case act":              {"post", "/v1/cases/{caseId}/report/actions"},
-		"case report get":              {"get", "/v1/cases/{caseId}/report"},
-		"case report list":             {"get", "/v1/cases/{caseId}/report/history"},
-		"case report generate":         {"post", "/v1/cases/{caseId}/report"},
-		"case report act":              {"post", "/v1/cases/{caseId}/report/actions"},
+		"review feedback create":       {"post", "/v1/reports/{reportId}/feedback"},
+		"review feedback list":         {"get", "/v1/reports/{reportId}/feedback"},
+		"review feedback delete":       {"delete", "/v1/reports/{reportId}/feedback/{feedbackId}"},
+		"review get":                   {"get", "/v1/reports/latest"},
+		"review list":                  {"get", "/v1/reports"},
+		"review run":                   {"post", "/v1/reports/jobs"},
+		"review act":                   {"post", "/v1/reports/{reportId}/actions"},
+		"review schedule get":          {"get", "/v1/reports/schedule"},
+		"review schedule set":          {"put", "/v1/reports/schedule"},
+		"review schedule delete":       {"delete", "/v1/reports/schedule"},
+		"review watch get":             {"get", "/v1/reports/watch"},
+		"review watch set":             {"put", "/v1/reports/watch"},
+		"review delete":                {"delete", "/v1/reports/{reportId}"},
+		"review cancel":                {"post", "/v1/reports/jobs/{jobId}/cancel"},
 		"case list":                    {"get", "/v1/cases"},
 		"case access get":              {"get", "/v1/cases/{caseId}/access"},
 		"case access set":              {"put", "/v1/cases/{caseId}/access"},
@@ -200,12 +199,13 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 
 	for _, operation := range []commandOperation{
 		{"post", "/v1/login-options"},
-		{"post", "/v1/otp-tokens"},
 		{"post", "/oauth/token"},
 		{"get", "/oauth/userinfo"},
 		{"get", "/v1/workspaces"},
 		{"post", "/oauth/revoke"},
 		{"get", "/v1/aliases/resolve"},
+		{"get", "/v1/reports/{reportId}"},
+		{"get", "/v1/reports/jobs/{jobId}"},
 	} {
 		if contractOperation(contract, operation.path, operation.method) == nil {
 			t.Errorf("authentication/helper operation is undocumented: %s %s", strings.ToUpper(operation.method), operation.path)
@@ -216,13 +216,13 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 func TestQueryCommandOptionsMatchOpenAPI(t *testing.T) {
 	contract := readOpenAPIContract(t)
 	routes := map[string]string{
-		"report personal get":          "/v1/reports/personal",
-		"report personal list":         "/v1/reports/personal/history",
-		"report case get":              "/v1/cases/{caseId}/report",
-		"report case list":             "/v1/cases/{caseId}/report/history",
-		"case report get":              "/v1/cases/{caseId}/report",
-		"case report list":             "/v1/cases/{caseId}/report/history",
-		"playbook copies list":         "/v1/playbooks/{id}/copies",
+		"finding list":                 "/v1/findings",
+		"finding graph get":            "/v1/findings/graph",
+		"review get":                   "/v1/reports/latest",
+		"review list":                  "/v1/reports",
+		"review schedule get":          "/v1/reports/schedule",
+		"review watch get":             "/v1/reports/watch",
+		"playbook copies list":         "/v1/playbooks/{playbookId}/copies",
 		"playbook search":              "/v1/playbooks",
 		"playbook list":                "/v1/playbooks",
 		"playbook resource list":       "/v1/playbook-resources",
@@ -258,6 +258,9 @@ func TestQueryCommandOptionsMatchOpenAPI(t *testing.T) {
 				}
 			}
 			for _, option := range commands[commandPath].Options {
+				if commandPath == "review get" && (option.Field == "reviewId" || option.Field == "jobId") {
+					continue // These selectors are encoded as path parameters on separate routes.
+				}
 				if strings.HasPrefix(option.Field, "_") {
 					continue
 				}

@@ -35,7 +35,7 @@ func TestTableDoesNotDiscardFieldsFromArrayBearingObject(t *testing.T) {
 	}
 }
 
-func TestOutputFormatsAndProjectionsUseSnakeCase(t *testing.T) {
+func TestOutputFormatsAndProjectionsPreserveCamelCase(t *testing.T) {
 	value := map[string]any{
 		"checkoutUrl": "https://example.com/checkout",
 		"items":       []any{map[string]any{"createdAt": "now"}},
@@ -45,15 +45,15 @@ func TestOutputFormatsAndProjectionsUseSnakeCase(t *testing.T) {
 		options globalOptions
 		want    string
 	}{
-		"table": {value: map[string]any{"items": value["items"]}, options: globalOptions{Output: "table"}, want: "created_at"},
-		"yaml":  {value: value, options: globalOptions{Output: "yaml"}, want: "checkout_url"},
+		"table": {value: map[string]any{"items": value["items"]}, options: globalOptions{Output: "table"}, want: "createdAt"},
+		"yaml":  {value: value, options: globalOptions{Output: "yaml"}, want: "checkoutUrl"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var output bytes.Buffer
 			if err := printResult(&output, test.value, test.options); err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(output.String(), "checkoutUrl") || strings.Contains(output.String(), "createdAt") || !strings.Contains(output.String(), test.want) {
+			if strings.Contains(output.String(), "checkout_url") || strings.Contains(output.String(), "created_at") || !strings.Contains(output.String(), test.want) {
 				t.Fatalf("output = %q", output.String())
 			}
 		})
@@ -62,8 +62,8 @@ func TestOutputFormatsAndProjectionsUseSnakeCase(t *testing.T) {
 		options globalOptions
 		want    string
 	}{
-		"field": {options: globalOptions{Output: "value", Field: "checkout_url"}, want: "https://example.com/checkout"},
-		"jq":    {options: globalOptions{Output: "json", JQ: ".items[] | .created_at"}, want: "now"},
+		"field": {options: globalOptions{Output: "value", Field: "checkoutUrl"}, want: "https://example.com/checkout"},
+		"jq":    {options: globalOptions{Output: "json", JQ: ".items[] | .createdAt"}, want: "now"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			var output bytes.Buffer
@@ -98,10 +98,10 @@ func TestJSONLEmitsOneCompactValuePerLine(t *testing.T) {
 	}
 
 	output.Reset()
-	if err := printResult(&output, map[string]any{"title": "Demo", "steps": []any{}}, globalOptions{Output: "jsonl"}); err != nil {
+	if err := printResult(&output, map[string]any{"title": "Demo", "checkpoints": []any{}}, globalOptions{Output: "jsonl"}); err != nil {
 		t.Fatal(err)
 	}
-	if lines := strings.Split(strings.TrimSpace(output.String()), "\n"); len(lines) != 1 || !strings.Contains(lines[0], `"steps":[]`) {
+	if lines := strings.Split(strings.TrimSpace(output.String()), "\n"); len(lines) != 1 || !strings.Contains(lines[0], `"checkpoints":[]`) {
 		t.Fatalf("non-collection output = %q", output.String())
 	}
 }
@@ -112,7 +112,7 @@ func TestYAMLPreservesEmptyCollections(t *testing.T) {
 	if err := printResult(&output, value, globalOptions{Output: "yaml"}); err != nil {
 		t.Fatal(err)
 	}
-	for _, expected := range []string{`"empty_map": {}`, `"empty_list": []`, "- {}", "- []"} {
+	for _, expected := range []string{`"emptyMap": {}`, `"emptyList": []`, "- {}", "- []"} {
 		if !strings.Contains(output.String(), expected) {
 			t.Fatalf("output %q does not contain %q", output.String(), expected)
 		}

@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -32,6 +33,147 @@ func TestWorkspaceHandleGlobalOptionResolvesBeforeRequest(t *testing.T) {
 	}
 }
 
+func TestExplicitPersonalWorkspace(t *testing.T) {
+	for _, test := range []struct {
+		name, workspace, token, requestURI, body string
+		args                                     []string
+	}{
+		{
+			name: "flag overrides saved workspace", args: []string{"--workspace", "null", "review", "list"},
+			requestURI: "/v1/reports?workspaceId=",
+		},
+		{
+			name: "flag overrides environment and request query", workspace: "acme",
+			args:       []string{"review", "list", "--request", `{"workspaceId":"other","pageSize":5}`, "-w", "null"},
+			requestURI: "/v1/reports?pageSize=5&workspaceId=",
+		},
+		{
+			name: "environment override with an API token", workspace: "null", token: "test-token",
+			args: []string{"review", "get", "--personal"}, requestURI: "/v1/reports/latest?personal=true&workspaceId=",
+		},
+		{
+			name: "token creation sends a JSON null", args: []string{"--workspace=null", "token", "create"},
+			requestURI: "/v1/cli/tokens", body: `{"workspaceId":null}`,
+		},
+		{
+			name: "omission preserves API token default", token: "test-token",
+			args: []string{"review", "list"}, requestURI: "/v1/reports",
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var gotURI, gotBody string
+			calls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				gotURI = r.URL.RequestURI()
+				body, err := io.ReadAll(r.Body)
+				if err != nil {
+					t.Error(err)
+				}
+				gotBody = string(body)
+				_, _ = io.WriteString(w, `{}`)
+			}))
+			defer server.Close()
+			t.Setenv("EPISMO_API_URL", server.URL)
+			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+			t.Setenv("EPISMO_WORKSPACE", test.workspace)
+			t.Setenv("EPISMO_TOKEN", test.token)
+			if err := writeConfig(cliConfig{DefaultWorkspace: &savedWorkspace{ID: "workspace-1", Handle: "acme"}}); err != nil {
+				t.Fatal(err)
+			}
+			if err := writeCredentials(storedCredentials{AccessToken: "token", RefreshToken: "refresh", ExpiresAt: "2999-01-01T00:00:00Z", ClientID: cliClientID, UserID: "user"}); err != nil {
+				t.Fatal(err)
+			}
+			var stdout, stderr bytes.Buffer
+			if exit := Main(test.args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+				t.Fatalf("exit = %d, stderr = %s", exit, stderr.String())
+			}
+			if calls != 1 || gotURI != test.requestURI || gotBody != test.body {
+				t.Fatalf("got %d requests, URI %q, body %q; want one request to %q with body %q", calls, gotURI, gotBody, test.requestURI, test.body)
+			}
+			config, err := readConfig()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if config.DefaultWorkspace == nil || config.DefaultWorkspace.ID != "workspace-1" {
+				t.Fatalf("saved workspace changed: %+v", config.DefaultWorkspace)
+			}
+		})
+	}
+}
+
+func TestWithWorkspaceReplacesExistingQueryParam(t *testing.T) {
+	ws := "11111111-1111-4111-8111-111111111111"
+	got := withWorkspace("/v1/reports?workspaceId=other&pageSize=5", &ws)
+	want := "/v1/reports?pageSize=5&workspaceId=" + ws
+	if got != want {
+		t.Fatalf("withWorkspace = %q, want %q", got, want)
+	}
+}
+
+func TestAliasOwnerDefaultsFollowWorkspaceContext(t *testing.T) {
+	const personalID = "11111111-1111-4111-8111-111111111111"
+	const workspaceID = "22222222-2222-4222-8222-222222222222"
+	for _, test := range []struct {
+		name      string
+		token     string
+		args      []string
+		wantOwner string
+		hasOwner  bool
+	}{
+		{
+			name:      "saved workspace uses workspace ID",
+			args:      []string{"playbook", "alias", "set", "pb-1", "ops", "--idempotency-key", personalID},
+			wantOwner: workspaceID,
+			hasOwner:  true,
+		},
+		{
+			name:      "explicit personal workspace uses personal AccountID",
+			args:      []string{"--workspace", "null", "playbook", "alias", "delete", "ops", "--yes", "--idempotency-key", personalID},
+			wantOwner: personalID,
+			hasOwner:  true,
+		},
+		{
+			name:     "EPISMO_TOKEN without workspace omits ownerId for server resolution",
+			token:    "test-token",
+			args:     []string{"playbook", "alias", "set", "pb-1", "ops", "--idempotency-key", personalID},
+			hasOwner: false,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var body map[string]any
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+					t.Error(err)
+				}
+				_, _ = io.WriteString(w, `{}`)
+			}))
+			defer server.Close()
+			t.Setenv("EPISMO_API_URL", server.URL)
+			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+			t.Setenv("EPISMO_WORKSPACE", "")
+			t.Setenv("EPISMO_TOKEN", test.token)
+			if err := writeConfig(cliConfig{DefaultWorkspace: &savedWorkspace{ID: workspaceID, Handle: "acme"}}); err != nil {
+				t.Fatal(err)
+			}
+			if err := writeCredentials(storedCredentials{AccessToken: "token", RefreshToken: "refresh", ExpiresAt: "2999-01-01T00:00:00Z", ClientID: cliClientID, UserID: personalID, AccountID: personalID}); err != nil {
+				t.Fatal(err)
+			}
+			var stdout, stderr bytes.Buffer
+			if exit := Main(test.args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+				t.Fatalf("exit = %d, stderr = %s", exit, stderr.String())
+			}
+			gotOwner, present := body["ownerId"]
+			if present != test.hasOwner {
+				t.Fatalf("ownerId present = %v (%v), want %v (body=%v)", present, gotOwner, test.hasOwner, body)
+			}
+			if test.hasOwner && gotOwner != test.wantOwner {
+				t.Fatalf("ownerId = %v, want %q", gotOwner, test.wantOwner)
+			}
+		})
+	}
+}
+
 func TestSearchConvenienceArgumentPreservesOptionValues(t *testing.T) {
 	cmd := playbookCommands()[0]
 	for _, args := range [][]string{
@@ -56,9 +198,9 @@ func TestDryRunDoesNotCallAPIForAnyMutationClass(t *testing.T) {
 		{"case", "source", "link", "case-1", "--url", "https://acme.slack.com/archives/C1/p1234567890123456", "--dry-run"},
 		{"case", "source", "unlink", "case-1", "source-1", "--dry-run"},
 		{"case", "source", "refresh", "case-1", "source-1", "--dry-run"},
-		{"playbook", "archive", "playbook-1", "--dry-run"},                                    // dangerous API mutation
-		{"playbook", "create", "--definition", `{"title":"Preview","steps":[]}`, "--dry-run"}, // non-dangerous idempotent API mutation
-		{"playbook", "draft", "save", "playbook-1", "--definition", `{"title":"Draft","steps":[]}`, "--dry-run"},
+		{"playbook", "archive", "playbook-1", "--dry-run"},                                          // dangerous API mutation
+		{"playbook", "create", "--definition", `{"title":"Preview","checkpoints":[]}`, "--dry-run"}, // non-dangerous idempotent API mutation
+		{"playbook", "draft", "save", "playbook-1", "--definition", `{"title":"Draft","checkpoints":[]}`, "--dry-run"},
 		{"team", "create", "--name", "Preview", "--dry-run"},   // API mutation without idempotency support
 		{"workspace", "use", "acme", "--dry-run"},              // local mutation that normally resolves remote state
 		{"login", "--email", "owner@example.com", "--dry-run"}, // auth and local credential mutation
@@ -68,7 +210,7 @@ func TestDryRunDoesNotCallAPIForAnyMutationClass(t *testing.T) {
 		if exit := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 			t.Fatalf("args=%v exit=%d stderr=%s", args, exit, stderr.String())
 		}
-		if !strings.Contains(stdout.String(), `"dry_run": true`) {
+		if !strings.Contains(stdout.String(), `"dryRun": true`) {
 			t.Fatalf("args=%v stdout=%s", args, stdout.String())
 		}
 	}
@@ -93,6 +235,7 @@ func TestDryRunRejectsReadOnlyCommands(t *testing.T) {
 func TestEveryCommandHasExpectedDryRunSupport(t *testing.T) {
 	want := map[string]bool{
 		"login": true, "logout": true,
+		"memory create": true, "memory update": true, "memory delete": true, "finding delete": true,
 		"workspace use": true, "workspace clear": true, "workspace create": true, "workspace checkout": true, "workspace update": true,
 		"workspace member upsert": true, "workspace member invite": true, "workspace member delete": true, "workspace member handover": true, "workspace invitation revoke": true,
 		"team invite": true, "team invitation revoke": true, "team invitation accept": true, "team disconnect": true,
@@ -104,8 +247,9 @@ func TestEveryCommandHasExpectedDryRunSupport(t *testing.T) {
 		"playbook alias set": true, "playbook alias delete": true,
 		"case start": true, "case transfer": true, "case access set": true, "case share": true, "case assign": true, "case update": true, "case handoff create": true, "case handoff": true, "case handoff remove": true, "case handoff delete": true, "case close": true, "case reopen": true, "case archive": true, "case restore": true, "case delete": true,
 		"case source link": true, "case source unlink": true, "case source refresh": true,
-		"report feedback create": true, "report feedback delete": true,
-		"report delete": true, "report cancel": true, "report case generate": true, "report case act": true, "case report generate": true, "case report act": true, "report personal generate": true, "report team generate": true, "report team act": true, "report personal act": true,
+		"review feedback create": true, "review feedback delete": true,
+		"review run": true, "review act": true, "review schedule set": true, "review schedule delete": true, "review watch set": true,
+		"review delete": true, "review cancel": true,
 		"case task create": true, "case task update": true, "case task set status": true, "case record append": true, "case record update": true, "case record delete": true,
 		"record append": true, "record update": true, "record delete": true, "task create": true,
 		"task update": true, "task set status": true,

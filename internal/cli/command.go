@@ -37,6 +37,7 @@ const (
 
 type command struct {
 	Path     string
+	AliasFor string
 	Summary  string
 	Examples []string
 	Args     []string
@@ -161,6 +162,9 @@ func contains(values []string, expected string) bool {
 }
 
 func printCommandHelp(w io.Writer, cmd *command) {
+	if cmd.AliasFor != "" {
+		fmt.Fprintf(w, "Preferred command: epismo %s\n\n", cmd.AliasFor)
+	}
 	fmt.Fprintf(w, "Usage: epismo %s", cmd.Path)
 	for _, argument := range cmd.Args {
 		fmt.Fprintf(w, " <%s>", argument)
@@ -199,7 +203,7 @@ func printCommandHelp(w io.Writer, cmd *command) {
 			fmt.Fprintf(w, "  %s\n", example)
 		}
 	}
-	fmt.Fprintln(w, "\nGlobal options: --workspace/-w <id-or-handle>, --output/-o <json|table|yaml|jsonl|value>, --diagnostic-format <json|human>, --field <path>, --jq <projection>, --dry-run, --yes/-y, --schema")
+	fmt.Fprintln(w, "\nGlobal options: --workspace/-w <id-or-handle|null>, --output/-o <json|table|yaml|jsonl|value>, --diagnostic-format <json|human>, --field <path>, --jq <projection>, --dry-run, --yes/-y, --schema")
 }
 
 func printGroupHelp(w io.Writer, prefix string, commands []*command) {
@@ -221,11 +225,10 @@ func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 		"credit":               "view balance and purchase credits",
 		"token":                "manage CLI tokens for CI/CD",
 		"case":                 "save and resume research, plans, implementations, and reviews",
-		"report":               "generate assessments of your work",
-		"report case":          "read reports, queue evaluations, and act on proposed actions",
-		"report personal":      "read personal reports, queue assessments, and act on proposed work",
-		"report team":          "read shared team reports, queue assessments, and handle proposals",
-		"case report":          "read reports, queue evaluations, and act on proposed actions",
+		"review":               "run, read, and manage AI reviews of your work",
+		"review feedback":      "manage feedback on saved reviews",
+		"review schedule":      "manage recurring personal and team reviews",
+		"review watch":         "manage personal and team review notifications",
 		"case handoff":         "connect distinct cases and inspect their context links",
 		"playbook":             "manage reusable playbooks",
 		"playbook version":     "read and publish immutable versions",
@@ -237,7 +240,17 @@ func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 		"suggestion":           "manage playbook suggestions",
 	}
 	needle := strings.TrimSpace(prefix)
+	showAliases := needle != ""
 	for _, cmd := range commands {
+		if cmd.AliasFor == "" && strings.HasPrefix(cmd.Path, needle+" ") {
+			showAliases = false
+			break
+		}
+	}
+	for _, cmd := range commands {
+		if cmd.AliasFor != "" && !showAliases {
+			continue
+		}
 		parts := strings.Fields(cmd.Path)
 		prefixParts := strings.Fields(needle)
 		if len(parts) <= len(prefixParts) || !strings.HasPrefix(cmd.Path, needle) {

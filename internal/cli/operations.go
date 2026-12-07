@@ -45,6 +45,7 @@ func pagingOptions() []optionSpec {
 }
 
 func (i invocation) payload(a *app) (map[string]any, error) {
+	options := baseOptions(i.Command)
 	base := map[string]any{}
 	if raw := i.text("_request"); raw != "" {
 		var err error
@@ -52,11 +53,6 @@ func (i invocation) payload(a *app) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		converted, err := apiJSON(base)
-		if err != nil {
-			return nil, err
-		}
-		base = converted.(map[string]any)
 	}
 	overrides := map[string]any{}
 	for field, value := range i.Values {
@@ -64,15 +60,11 @@ func (i invocation) payload(a *app) (map[string]any, error) {
 			continue
 		}
 		if i.Present[field] {
-			converted, err := apiJSON(value)
-			if err != nil {
-				return nil, err
-			}
-			overrides[field] = converted
+			overrides[field] = value
 		}
 	}
 	result := mergeDefined(base, overrides)
-	for _, option := range baseOptions(i.Command) {
+	for _, option := range options {
 		if option.Field == "_request" {
 			continue
 		}
@@ -80,7 +72,7 @@ func (i invocation) payload(a *app) (map[string]any, error) {
 			result[option.Field] = option.Default
 		}
 	}
-	for _, option := range baseOptions(i.Command) {
+	for _, option := range options {
 		value, exists := result[option.Field]
 		if option.Required && (!exists || value == nil) {
 			return nil, required(option.Name)
@@ -177,12 +169,19 @@ func apiOperationScoped(path, summary string, args []string, method string, endp
 		requestPath := endpoint(inv)
 		var body any
 		if mode == requestQuery {
-			return pagedRequest(a, method, requestPath, ctx, payload)
+			pageSizeField := "pageSize"
+			for _, option := range options {
+				if option.Name == "--page-size" {
+					pageSizeField = option.Field
+					break
+				}
+			}
+			return pagedRequest(a, method, requestPath, ctx, payload, pageSizeField)
 		} else if mode == requestBody {
 			body = payload
 		}
 		if scoped {
-			requestPath = withWorkspace(requestPath, ctx.WorkspaceID)
+			requestPath = withWorkspace(requestPath, ctx.Workspace)
 		}
 		result, requestErr := a.client.request(method, requestPath, ctx.Auth.AccessToken, body)
 		if requestErr != nil && idempotencyKey {
@@ -209,7 +208,7 @@ func requestMethodDryRun(method string) bool {
 	}
 }
 
-func pagedRequest(a *app, method, path string, ctx executionContext, payload map[string]any) (map[string]any, error) {
+func pagedRequest(a *app, method, path string, ctx executionContext, payload map[string]any, pageSizeField string) (map[string]any, error) {
 	all, hasFlagAll := payload["_all"].(bool)
 	if !hasFlagAll {
 		all, _ = payload["all"].(bool)
@@ -224,13 +223,13 @@ func pagedRequest(a *app, method, path string, ctx executionContext, payload map
 	delete(payload, "limit")
 	pageSize := 0
 	if limit > 0 {
-		pageSize, _ = exactInteger(payload["pageSize"])
+		pageSize, _ = exactInteger(payload[pageSizeField])
 		if pageSize <= 0 || pageSize > limit {
 			pageSize = min(limit, 100)
 		}
-		payload["pageSize"] = pageSize
+		payload[pageSizeField] = pageSize
 	}
-	result, err := a.client.request(method, withWorkspace(queryString(path, payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
+	result, err := a.client.request(method, withWorkspace(queryString(path, payload), ctx.Workspace), ctx.Auth.AccessToken, nil)
 	if err != nil {
 		return result, err
 	}
@@ -248,10 +247,10 @@ func pagedRequest(a *app, method, path string, ctx executionContext, payload map
 	}
 	for cursor := responseCursor(result); cursor != ""; cursor = responseCursor(result) {
 		if limit > 0 {
-			payload["pageSize"] = min(pageSize, limit-len(items))
+			payload[pageSizeField] = min(pageSize, limit-len(items))
 		}
 		payload["cursor"] = cursor
-		next, nextErr := a.client.request(method, withWorkspace(queryString(path, payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
+		next, nextErr := a.client.request(method, withWorkspace(queryString(path, payload), ctx.Workspace), ctx.Auth.AccessToken, nil)
 		if nextErr != nil {
 			return nil, nextErr
 		}
@@ -284,6 +283,7 @@ func responseItems(response map[string]any) (string, []any) {
 		"suggestions",
 		"aliases",
 		"tokens",
+		"findings",
 	} {
 		if items, ok := response[key].([]any); ok {
 			return key, items
@@ -302,7 +302,7 @@ func arrayField(response map[string]any, key string) []any {
 	return items
 }
 func responseCursor(response map[string]any) string {
-	for _, key := range []string{"nextCursor", "next_cursor", "cursor"} {
+	for _, key := range []string{"nextCursor", "cursor"} {
 		if cursor := stringField(response, key); cursor != "" {
 			return cursor
 		}
@@ -338,7 +338,7 @@ func resolvePlaybookID(a *app, ctx executionContext, value string) (string, erro
 	} else {
 		return "", &Error{Code: "INVALID_INPUT", Message: "Invalid playbook alias reference: " + trimmed, Hint: "Use pb:<alias> in your own namespace, or pb:<handle>/<alias> for another owner's.", ExitCode: 1}
 	}
-	response, err := a.client.request(http.MethodGet, withWorkspace(queryString("/v1/aliases/resolve", payload), ctx.WorkspaceID), ctx.Auth.AccessToken, nil)
+	response, err := a.client.request(http.MethodGet, withWorkspace(queryString("/v1/aliases/resolve", payload), ctx.Workspace), ctx.Auth.AccessToken, nil)
 	if err != nil {
 		return "", err
 	}

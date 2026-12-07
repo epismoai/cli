@@ -81,14 +81,15 @@ func TestRefreshRaceAdoptsCredentialsWrittenByAnotherProcess(t *testing.T) {
 
 func TestCommandSurface(t *testing.T) {
 	expected := strings.Fields(`
-		login logout whoami update completion doctor examples docs memory/list
+		login logout whoami update completion doctor examples docs memory/list memory/create memory/update memory/delete finding/list finding/graph/get finding/delete
 		workspace/list workspace/current workspace/use workspace/clear workspace/create workspace/checkout workspace/update workspace/member/list workspace/member/upsert workspace/member/invite workspace/member/delete workspace/member/handover workspace/invitation/revoke
 		team/invite team/invitation/list team/invitation/revoke team/invitation/get team/invitation/accept team/disconnect team/list team/create team/update team/member/list team/member/add team/member/update team/member/delete
 		credit/balance credit/checkout token/create token/list token/revoke
 		case/transfer case/start case/get case/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff case/handoff/remove case/handoff/delete case/handoff/graph/get case/handoff/graph case/handoff/candidates/list case/handoff/candidate/list case/close case/reopen case/archive case/restore case/delete
 		case/task/create case/task/list case/task/get case/task/update case/task/set/status case/record/append case/record/list case/record/update case/record/delete
-		case/report/get case/report/list case/report/generate case/report/act report/feedback/create report/feedback/list report/feedback/delete
-		report/delete report/cancel report/case/get report/case/list report/case/generate report/case/act report/personal/generate report/personal/get report/personal/list report/personal/act report/team/generate report/team/get report/team/list report/team/act
+		review/feedback/create review/feedback/list review/feedback/delete
+		review/get review/list review/run review/act review/schedule/get review/schedule/set review/schedule/delete review/watch/get review/watch/set
+		review/delete review/cancel
 		case/source/link case/source/unlink case/source/refresh case/source/get
 		record/append record/list record/update record/delete
 		task/create task/list task/get task/update task/set/status
@@ -109,13 +110,13 @@ func TestCommandSurface(t *testing.T) {
 
 func TestMemoryListRequest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
-		if got := request.URL.RequestURI(); got != "/v1/memories?page_size=20&query=handoff&space_id=team-id" {
+		if got := request.URL.RequestURI(); got != "/v1/memories?pageSize=20&query=handoff&scopeId=team-id" {
 			t.Errorf("request path = %q", got)
 		}
 		if got := request.Header.Get("Authorization"); got != "Bearer test-token" {
 			t.Errorf("authorization = %q", got)
 		}
-		_, _ = io.WriteString(w, `{"memories":[{"space_id":"team-id","content":"Review handoffs"}]}`)
+		_, _ = io.WriteString(w, `{"memories":[{"scopeId":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
@@ -123,12 +124,81 @@ func TestMemoryListRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	args := []string{"memory", "list", "--query", "handoff", "--space-id", "team-id", "--page-size", "20"}
+	args := []string{"memory", "list", "--query", "handoff", "--scope-id", "team-id", "--page-size", "20"}
 	if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
 	}
 	if !strings.Contains(stdout.String(), "Review handoffs") {
 		t.Fatalf("missing memory in %s", stdout.String())
+	}
+}
+
+func TestFindingCommandsUseScopedAPI(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		if got := request.Header.Get("Authorization"); got != "Bearer test-token" {
+			t.Errorf("authorization = %q", got)
+		}
+		switch request.Method + " " + request.URL.RequestURI() {
+		case "GET /v1/findings?pageSize=1&reviewId=run-id&scopeId=team-id":
+			_, _ = io.WriteString(w, `{"findings":[{"id":"first-finding"}],"nextCursor":"page-2"}`)
+		case "GET /v1/findings?cursor=page-2&pageSize=1&reviewId=run-id&scopeId=team-id":
+			_, _ = io.WriteString(w, `{"findings":[{"id":"second-finding"}]}`)
+		case "GET /v1/findings/graph?scopeId=team-id":
+			_, _ = io.WriteString(w, `{"scopeId":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
+		case "DELETE /v1/findings/first-finding?scopeId=team-id":
+			_, _ = io.WriteString(w, `{}`)
+		default:
+			t.Errorf("unexpected request: %s %s", request.Method, request.URL.RequestURI())
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+
+	for _, tc := range []struct {
+		args   []string
+		output []string
+	}{
+		{[]string{"finding", "list", "--review-id", "run-id", "--page-size", "1", "--all", "--limit", "2"}, []string{"first-finding", "second-finding"}},
+		{[]string{"finding", "graph", "get"}, []string{"test-node"}},
+		{[]string{"finding", "delete", "first-finding"}, nil},
+	} {
+		args := append(tc.args, "--scope-id", "team-id")
+		var stdout, stderr bytes.Buffer
+		if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+			t.Fatalf("%v: exit = %d, stderr = %s", args, code, stderr.String())
+		}
+		for _, expected := range tc.output {
+			if !strings.Contains(stdout.String(), expected) {
+				t.Errorf("%v: missing %q in %s", args, expected, stdout.String())
+			}
+		}
+	}
+}
+
+func TestPlaybookGetByAliasUsesOneRequest(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/playbooks/pb:owner/example" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.WriteString(w, `{"playbook":{"id":"example"}}`)
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+	var stdout, stderr bytes.Buffer
+	if code := Main([]string{"playbook", "get", "pb:owner/example"}, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
+	}
+	if calls != 1 {
+		t.Fatalf("requests = %d, want 1", calls)
 	}
 }
 
@@ -160,10 +230,10 @@ func TestPlaybookSearchRequest(t *testing.T) {
 	if requestPath != "/v1/playbooks?category=learning&pageSize=20&query=pb%3Ademo" {
 		t.Fatalf("request path = %q", requestPath)
 	}
-	if !strings.Contains(stdout.String(), `"created_at"`) || !strings.Contains(stdout.String(), `"account_id"`) || strings.Contains(stdout.String(), `"createdAt"`) || strings.Contains(stdout.String(), `"accountId"`) {
-		t.Fatalf("stdout does not use snake_case recursively: %s", stdout.String())
+	if !strings.Contains(stdout.String(), `"createdAt"`) || !strings.Contains(stdout.String(), `"accountId"`) || strings.Contains(stdout.String(), `"created_at"`) || strings.Contains(stdout.String(), `"account_id"`) {
+		t.Fatalf("stdout does not preserve camelCase recursively: %s", stdout.String())
 	}
-	if !strings.Contains(stdout.String(), `"resource_backlinks"`) || !strings.Contains(stdout.String(), `"step_index"`) || !strings.Contains(stdout.String(), `"resource_position"`) {
+	if !strings.Contains(stdout.String(), `"resourceBacklinks"`) || !strings.Contains(stdout.String(), `"stepIndex"`) || !strings.Contains(stdout.String(), `"resourcePosition"`) {
 		t.Fatalf("stdout does not preserve resource backlinks: %s", stdout.String())
 	}
 }
@@ -435,8 +505,8 @@ func TestTeamMemberMutationSupportsWorkspaceScopedToken(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	for _, args := range [][]string{
-		{"team", "member", "add", "user-1", "--team-id", "team-1"},
-		{"team", "member", "delete", "user-1", "--team-id", "team-1", "--workspace-id", "workspace-1"},
+		{"team", "member", "add", "team-1", "user-1"},
+		{"team", "member", "delete", "team-1", "user-1", "--workspace-id", "workspace-1"},
 	} {
 		var stdout, stderr bytes.Buffer
 		if exitCode := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exitCode != 0 {
@@ -465,7 +535,7 @@ func TestRequiredFieldsCanComeFromInputFile(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	inputPath := filepath.Join(t.TempDir(), "request.json")
-	if err := os.WriteFile(inputPath, []byte(`{"expected_lock_version":2,"status":"completed"}`), 0o600); err != nil {
+	if err := os.WriteFile(inputPath, []byte(`{"expectedLockVersion":2,"status":"completed"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
@@ -596,9 +666,9 @@ func TestWorkspaceCreateKeepsCheckoutFailureDomainSpecific(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &response); err != nil {
 		t.Fatalf("stdout is not JSON: %s: %v", stdout.String(), err)
 	}
-	checkoutError, _ := response["checkout_error"].(map[string]any)
+	checkoutError, _ := response["checkoutError"].(map[string]any)
 	_, hasTopLevelHint := response["hint"]
-	_, hasPartialStatus := response["partial_success"]
+	_, hasPartialStatus := response["partialSuccess"]
 	if exit != 0 || !strings.HasPrefix(stringField(checkoutError, "hint"), "Retry with") || hasTopLevelHint || hasPartialStatus {
 		t.Fatalf("exit = %d, stdout = %s, stderr = %s", exit, stdout.String(), stderr.String())
 	}
@@ -636,7 +706,7 @@ func TestWorkspaceSelectionLifecycle(t *testing.T) {
 
 	stdout.Reset()
 	stderr.Reset()
-	if exit := Main([]string{"workspace", "clear"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), `"cleared": true`) || !strings.Contains(stdout.String(), `"previous_workspace"`) || !strings.Contains(stdout.String(), `"account_id": "account-1"`) {
+	if exit := Main([]string{"workspace", "clear"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), `"cleared": true`) || !strings.Contains(stdout.String(), `"previousWorkspace"`) || !strings.Contains(stdout.String(), `"accountId": "account-1"`) {
 		t.Fatalf("clear exit = %d, stdout = %s, stderr = %s", exit, stdout.String(), stderr.String())
 	}
 	config, err = readConfig()
@@ -672,7 +742,7 @@ func TestHTTPErrorIsStructured(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
 	exit := Main([]string{"credit", "balance"}, "test", strings.NewReader(""), &stdout, &stderr)
-	if exit != 1 || !strings.Contains(stderr.String(), `"code":"RATE_LIMITED"`) || !strings.Contains(stderr.String(), `"retry_after":"10"`) || !strings.Contains(stderr.String(), `"api_details"`) || !strings.Contains(stderr.String(), `"quantity"`) {
+	if exit != 1 || !strings.Contains(stderr.String(), `"code":"RATE_LIMITED"`) || !strings.Contains(stderr.String(), `"retryAfter":"10"`) || !strings.Contains(stderr.String(), `"apiDetails"`) || !strings.Contains(stderr.String(), `"quantity"`) {
 		t.Fatalf("exit = %d, stderr = %s", exit, stderr.String())
 	}
 }
@@ -776,18 +846,18 @@ func TestConvenienceAliases(t *testing.T) {
 		args     []string
 		wantPath string
 	}{
-		{[]string{"task", "create", "case-123", "--title", "test"}, "/v1/cases/case-123/tasks"},
-		{[]string{"task", "create", "--case-id", "case-123", "--title", "test"}, "/v1/cases/case-123/tasks"},
-		{[]string{"record", "append", "case-123", "--content", "note"}, "/v1/cases/case-123/records"},
-		{[]string{"record", "append", "--case-id", "case-123", "--content", "note"}, "/v1/cases/case-123/records"},
+		{[]string{"task", "create", "case-123", "--title", "test", "--kind", "work"}, "/v1/cases/case-123/tasks"},
+		{[]string{"task", "create", "--case-id", "case-123", "--title", "test", "--kind", "work"}, "/v1/cases/case-123/tasks"},
+		{[]string{"record", "append", "case-123", "--content", "note", "--kind", "note"}, "/v1/cases/case-123/records"},
+		{[]string{"record", "append", "--case-id", "case-123", "--content", "note", "--kind", "note"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "list", "case-123"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "list", "--case-id", "case-123"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "update", "record-123", "--content", "edited"}, "/v1/records/record-123"},
 		{[]string{"record", "delete", "record-123"}, "/v1/records/record-123"},
 		{[]string{"case", "record", "update", "record-123", "--content", "edited"}, "/v1/records/record-123"},
 		{[]string{"case", "record", "delete", "record-123"}, "/v1/records/record-123"},
-		{[]string{"suggestion", "create", "pb-123", "--title", "sug"}, "/v1/playbooks/pb-123/suggestions"},
-		{[]string{"suggestion", "create", "--playbook-id", "pb-123", "--title", "sug"}, "/v1/playbooks/pb-123/suggestions"},
+		{[]string{"suggestion", "create", "pb-123", "--title", "sug", "--base-version-id", "version-1", "--content", "proposal"}, "/v1/playbooks/pb-123/suggestions"},
+		{[]string{"suggestion", "create", "--playbook-id", "pb-123", "--title", "sug", "--base-version-id", "version-1", "--content", "proposal"}, "/v1/playbooks/pb-123/suggestions"},
 	}
 
 	for _, tt := range tests {
@@ -851,7 +921,7 @@ func TestSourceCommandsSendAuthenticatedRequests(t *testing.T) {
 		body   map[string]any
 	}{
 		{"link", []string{"case", "source", "link", "case-id", "--url", "https://acme.slack.com/archives/C1/p1234567890123456", "--idempotency-key", "retry-key"}, http.MethodPost, "/v1/cases/case-id/sources", map[string]any{"url": "https://acme.slack.com/archives/C1/p1234567890123456", "idempotencyKey": "retry-key"}},
-		{"gdrive link", []string{"case", "source", "link", "case-id", "--url", "https://docs.google.com/document/d/file-id/edit", "--idempotency-key", "retry-key"}, http.MethodPost, "/v1/cases/case-id/sources", map[string]any{"url": "https://docs.google.com/document/d/file-id/edit", "idempotencyKey": "retry-key"}},
+		{"discord link", []string{"case", "source", "link", "case-id", "--url", "https://discord.com/channels/123/456/789", "--idempotency-key", "retry-key"}, http.MethodPost, "/v1/cases/case-id/sources", map[string]any{"url": "https://discord.com/channels/123/456/789", "idempotencyKey": "retry-key"}},
 		{"unlink", []string{"case", "source", "unlink", "case-id", "source-id", "--idempotency-key", "retry-key"}, http.MethodDelete, "/v1/cases/case-id/sources/source-id", map[string]any{"idempotencyKey": "retry-key"}},
 		{"refresh", []string{"case", "source", "refresh", "case-id", "source-id", "--idempotency-key", "retry-key"}, http.MethodPost, "/v1/cases/case-id/sources/source-id/refresh", map[string]any{"idempotencyKey": "retry-key"}},
 		{"get", []string{"case", "source", "get", "case-id", "source-id"}, http.MethodGet, "/v1/cases/case-id/sources/source-id", nil},
@@ -897,7 +967,7 @@ func TestSourceCommandsSendAuthenticatedRequests(t *testing.T) {
 			if code := Main(tc.args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 				t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
 			}
-			if !called || !strings.Contains(stdout.String(), `"captured_at"`) {
+			if !called || !strings.Contains(stdout.String(), `"capturedAt"`) {
 				t.Fatalf("request sent = %v, stdout = %s", called, stdout.String())
 			}
 		})
