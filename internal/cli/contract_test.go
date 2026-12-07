@@ -199,7 +199,6 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 
 	for _, operation := range []commandOperation{
 		{"post", "/v1/login-options"},
-		{"post", "/v1/otp-tokens"},
 		{"post", "/oauth/token"},
 		{"get", "/oauth/userinfo"},
 		{"get", "/v1/workspaces"},

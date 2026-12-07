@@ -34,7 +34,7 @@ epismo case start --owner me --title "Customer onboarding"
 epismo case get CASE_ID
 ```
 
-Public cases and playbooks can be browsed before login. Private work and writes require authentication.
+`epismo login` opens sign-in in your browser. Pass `--email you@example.com` to suggest which account to use. Public cases and playbooks can be browsed before login. Private work and writes require authentication.
 
 When creating a case or playbook in a workspace, use `--owner me` for your
 own Space or `--owner team:<name-or-id>` for a Team Space. In personal space,

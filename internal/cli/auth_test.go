@@ -197,46 +197,10 @@ func TestTokenRefreshFailureClassification(t *testing.T) {
 	}
 }
 
-func TestOTPLoginExchange(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
-		switch request.URL.Path {
-		case "/v1/otp-tokens":
-			_, _ = io.WriteString(w, `{"otpId":"otp-1"}`)
-		case "/oauth/token":
-			var body map[string]any
-			if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
-				t.Fatal(err)
-			}
-			if body["otp"] != "123456" || body["otp_id"] != "otp-1" || body["grant_type"] != "otp" {
-				t.Errorf("body = %#v", body)
-			}
-			_, _ = io.WriteString(w, `{"access_token":"access","refresh_token":"refresh","expires_in":3600}`)
-		case "/oauth/userinfo":
-			if request.Header.Get("Authorization") != "Bearer access" {
-				t.Errorf("authorization = %q", request.Header.Get("Authorization"))
-			}
-			_, _ = io.WriteString(w, `{"sub":"user-1","account_id":"account-1","email":"Verified@Example.com"}`)
-		default:
-			t.Errorf("unexpected path = %q", request.URL.Path)
-		}
-	}))
-	defer server.Close()
-	t.Setenv("EPISMO_API_URL", server.URL)
-	var stderr bytes.Buffer
-	a := &app{client: newAPIClient("test"), stdin: strings.NewReader(" 123456\n"), stderr: &stderr, isTTY: true}
-	credentials, email, err := a.loginOTP("user@example.com")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if credentials.AccessToken != "access" || credentials.RefreshToken != "refresh" || credentials.UserID != "user-1" || credentials.AccountID != "account-1" || email != "verified@example.com" {
-		t.Fatalf("credentials = %#v, email = %q", credentials, email)
-	}
-}
-
 func TestInteractiveLoginRequirements(t *testing.T) {
 	a := &app{isTTY: false}
-	if _, _, err := a.loginOTP("user@example.com"); errorCode(err) != "NON_INTERACTIVE_INPUT_REQUIRED" {
-		t.Fatalf("OTP error = %v", err)
+	if _, _, _, err := a.loginBrowser("user@example.com"); errorCode(err) != "NON_INTERACTIVE_BROWSER_LOGIN" {
+		t.Fatalf("browser error with email = %v", err)
 	}
 	if _, _, _, err := a.loginBrowser(""); errorCode(err) != "NON_INTERACTIVE_BROWSER_LOGIN" {
 		t.Fatalf("browser error = %v", err)
