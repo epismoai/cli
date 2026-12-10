@@ -56,6 +56,8 @@ Append `--help` to any command for its arguments and options.
 - [Command reference](https://epismo.ai/en/docs/cli/reference): available commands and global options.
 - [Cases guide](https://epismo.ai/en/docs/cli/cases): records, tasks, handoffs, reviews, and sharing. Start a personal review with `epismo review run --personal` and poll with `epismo review get --job-id JOB_ID`.
 
+Use `epismo review get --review-id REVIEW_ID --include-previous` to compare a saved review with the preceding review, when available. Use `epismo finding graph get` to see nodes, edges, and their supporting finding IDs, and `epismo finding list` for finding details.
+
 ## Scripts and agents
 
 Commands return JSON on stdout; errors and progress go to stderr. JSON input and output fields use `camelCase`, matching the REST API and MCP tools. Use `--output table` for interactive reading, or `--request @file.json` and `--request -` for JSON input from a file or stdin. `--request` supplies all request parameters; `case start --input` and `case update --input` supply only the case input values. On update, `--input` replaces the complete object. Attach or replace a playbook version on an open case with `case update CASE_ID --version-id VERSION_ID --lock-version N`, optionally with `--input`; the resulting input must satisfy the selected version’s schema. To remove the playbook, send an explicit null with `case update CASE_ID --request '{"versionId":null,"expectedLockVersion":3}'`, using the latest lock version. Omission preserves the current selection.
