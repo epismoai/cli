@@ -34,7 +34,8 @@ func reviewCommands() []*command {
 		Path:    "review get",
 		Summary: "get a saved review by ID, poll a job by ID for free, or read the latest review for one target",
 		Options: append(append([]optionSpec(nil), target...),
-			str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID")),
+			str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID"),
+			boolOption("--include-previous", "includePrevious", "also return the immediately preceding saved review, when available")),
 		Input: &inputSpec{Help: "selector JSON object, @file, or - for stdin"},
 		Run:   getReviewReport,
 	}

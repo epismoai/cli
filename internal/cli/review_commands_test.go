@@ -600,6 +600,8 @@ func TestUnifiedReviewRequests(t *testing.T) {
 		{"saved", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--review-id", "review-1"}, nil},
 		{"saved from JSON", http.MethodGet, "/v1/reports/review-1", "", []string{"get", "--request", `{"reviewId":"review-1"}`}, nil},
 		{"personal latest", http.MethodGet, "/v1/reports/latest", "personal=true", []string{"get", "--personal"}, nil},
+		{"saved with previous", http.MethodGet, "/v1/reports/review-1", "includePrevious=true", []string{"get", "--review-id", "review-1", "--include-previous"}, nil},
+		{"latest with previous", http.MethodGet, "/v1/reports/latest", "includePrevious=true&personal=true", []string{"get", "--personal", "--include-previous"}, nil},
 		{"all history", http.MethodGet, "/v1/reports", "", []string{"list"}, nil},
 		{"case history", http.MethodGet, "/v1/reports", "caseId=case-1&pageSize=20", []string{"list", "--case-id", "case-1", "--page-size", "20"}, nil},
 		{"personal generation", http.MethodPost, "/v1/reports/jobs", "", []string{"run", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"personal": true, "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},

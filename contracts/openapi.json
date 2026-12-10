@@ -15188,6 +15188,16 @@
               "format": "uuid",
               "description": "Select this Team."
             }
+          },
+          {
+            "name": "includePrevious",
+            "in": "query",
+            "required": false,
+            "description": "Include the immediately preceding saved review for the same subject when available.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "security": [
@@ -15518,6 +15528,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "includePrevious",
+            "in": "query",
+            "required": false,
+            "description": "Include the immediately preceding saved review for the same subject when available.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "security": [
@@ -15645,6 +15665,16 @@
             "required": false,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "includePrevious",
+            "in": "query",
+            "required": false,
+            "description": "Include the immediately preceding saved review for the same subject when available.",
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -19906,7 +19936,7 @@
           "reviews"
         ],
         "summary": "Get the Finding Graph for a scope",
-        "description": "Get the Finding Graph for a scope.",
+        "description": "Get the nodes and edges for a scope, including their supporting finding IDs. Read finding details with GET /v1/findings.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -19946,8 +19976,7 @@
                   "required": [
                     "scopeId",
                     "nodes",
-                    "edges",
-                    "findings"
+                    "edges"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -19965,12 +19994,6 @@
                       "type": "array",
                       "items": {
                         "$ref": "#/components/schemas/FindingGraphEdge"
-                      }
-                    },
-                    "findings": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Finding"
                       }
                     },
                     "builtAt": {
@@ -24015,6 +24038,10 @@
           },
           "job": {
             "$ref": "#/components/schemas/ReportJob"
+          },
+          "previousReport": {
+            "$ref": "#/components/schemas/Report",
+            "description": "The immediately preceding saved review when requested and readable."
           },
           "historical": {
             "type": "boolean",

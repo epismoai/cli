@@ -54,7 +54,7 @@ func buildCommands() []*command {
 		apiOperation("finding list", "list active review findings in an authorized scope", nil, http.MethodGet, func(invocation) string {
 			return "/v1/findings"
 		}, requestQuery, false, append(pagingOptions(), findingScope, str("--review-id", "reviewId", "filter by the originating review UUID"))...),
-		apiOperation("finding graph get", "get the Finding Graph and supporting findings for an authorized scope", nil, http.MethodGet, func(invocation) string {
+		apiOperation("finding graph get", "get Finding Graph nodes, edges, and supporting finding IDs for an authorized scope", nil, http.MethodGet, func(invocation) string {
 			return "/v1/findings/graph"
 		}, requestQuery, false, findingScope),
 		apiOperation("finding delete", "remove a finding from active use", []string{"finding-id"}, http.MethodDelete, func(i invocation) string {
