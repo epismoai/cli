@@ -311,8 +311,8 @@ func TestAllPaginationUsesRemainingLimitForLaterPages(t *testing.T) {
 	}
 }
 
-func TestCaseStartSeparatesRequestFromInput(t *testing.T) {
-	for _, source := range []string{"inline", "file", "stdin", "input-only"} {
+func TestCaseStartSeparatesRequestFromFlagOverrides(t *testing.T) {
+	for _, source := range []string{"inline", "file", "stdin", "flags-only"} {
 		t.Run(source, func(t *testing.T) {
 			calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -325,9 +325,9 @@ func TestCaseStartSeparatesRequestFromInput(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				input, _ := body["input"].(map[string]any)
-				if body["title"] != "Review" || input["customer"] != "Acme" || len(input) != 1 {
-					t.Errorf("request and case input were not kept separate: %#v", body)
+				access, _ := body["access"].(map[string]any)
+				if body["title"] != "Review" || access["visibility"] != "public" {
+					t.Errorf("request and flag overrides were not merged properly: %#v", body)
 				}
 				for _, field := range []string{"request", "_request"} {
 					if _, exists := body[field]; exists {
@@ -341,7 +341,7 @@ func TestCaseStartSeparatesRequestFromInput(t *testing.T) {
 			t.Setenv("EPISMO_TOKEN", "test-token")
 			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
-			requestJSON := `{"title":"Review","input":{"customer":"Original","obsolete":true}}`
+			requestJSON := `{"title":"Review","access":{"visibility":"restricted"}}`
 			args := []string{"case", "start"}
 			stdin := ""
 			switch source {
@@ -356,10 +356,10 @@ func TestCaseStartSeparatesRequestFromInput(t *testing.T) {
 			case "stdin":
 				args = append(args, "--request", "-")
 				stdin = requestJSON
-			case "input-only":
+			case "flags-only":
 				args = append(args, "--title", "Review")
 			}
-			args = append(args, "--input", `{"customer":"Acme"}`)
+			args = append(args, "--access", `{"visibility":"public"}`)
 			var stdout, stderr bytes.Buffer
 			if exit := Main(args, "test", strings.NewReader(stdin), &stdout, &stderr); exit != 0 {
 				t.Fatalf("exit = %d, stderr = %s", exit, stderr.String())

@@ -7135,7 +7135,7 @@
           "cases"
         ],
         "summary": "GET /v1/cases/{caseId}",
-        "description": "Pass the case UUID or case code (e.g. PANDA-317). Work collaborators receive the live case, tasks, the latest 10 records (newest first), and the handoff neighborhood. Public-only readers receive the live title, input, the latest 10 records, and readable handoffs. Follow recordsNextCursor with GET /v1/cases/{caseId}/records for older records.",
+        "description": "Pass the case UUID or case code (e.g. PANDA-317). Work collaborators receive the live case, tasks, the latest 10 records (newest first), and the handoff neighborhood. Public-only readers receive the live title, the latest 10 records, and readable handoffs. Follow recordsNextCursor with GET /v1/cases/{caseId}/records for older records.",
         "parameters": [
           {
             "name": "caseId",
@@ -10735,8 +10735,8 @@
         "tags": [
           "playbooks"
         ],
-        "summary": "Transfer playbook ownership",
-        "description": "Owner is me or team:<name-or-id>; required in a workspace. Outside a workspace omission means me. Preserves additional sharing and stays within the owning account.",
+        "summary": "Move a playbook to another space",
+        "description": "Space is me or team:<name-or-id> and is required. Preserves additional sharing and stays within the owning account.",
         "parameters": [
           {
             "name": "playbookId",
@@ -10882,8 +10882,8 @@
         "tags": [
           "cases"
         ],
-        "summary": "Transfer case ownership",
-        "description": "Owner is me or team:<name-or-id>; required in a workspace. Outside a workspace omission means me. Requires the current lock version. Preserves additional sharing and stays within the owning account.",
+        "summary": "Move a case to another space",
+        "description": "Space is me or team:<name-or-id> and is required. Requires the current lock version. Preserves additional sharing and stays within the owning account.",
         "parameters": [
           {
             "name": "caseId",
@@ -20701,6 +20701,141 @@
           }
         }
       }
+    },
+    "/v1/fields": {
+      "get": {
+        "tags": [
+          "cases"
+        ],
+        "summary": "List fields",
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "description": "List field IDs, types, and ordered options in the personal space or the selected team.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "teamId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Field catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fields": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AnalyticsField"
+                      }
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    },
+                    "values": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "elapsedDays": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        }
+      }
+    },
+    "/v1/cases/query": {
+      "post": {
+        "tags": [
+          "cases"
+        ],
+        "summary": "Query cases",
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "description": "Use the same authenticated query as the Web case list and saved charts. Select rows, grouped counts and totals, or the three Home counters. The scope and case read permissions apply to every result.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueryCasesRequest"
+              },
+              "example": {
+                "mode": "chart",
+                "query": {
+                  "status": "open",
+                  "group": "option",
+                  "groupField": "1c70074a-0567-4a60-9de7-67b9bc7dc1e0"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Cases, chart buckets, or Home activity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueryCasesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported query or invalid field reference"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Scope is not accessible"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -20873,10 +21008,10 @@
       "TransferCaseRequest": {
         "type": "object",
         "properties": {
-          "owner": {
+          "space": {
             "type": "string",
             "maxLength": 255,
-            "description": "Owning person or Team. Required in a workspace; omitted outside a workspace means me."
+            "description": "Destination space within the same workspace. Use me or team:<name-or-id>."
           },
           "expectedLockVersion": {
             "type": "integer",
@@ -20890,6 +21025,7 @@
           }
         },
         "required": [
+          "space",
           "expectedLockVersion",
           "idempotencyKey"
         ],
@@ -20898,10 +21034,10 @@
       "TransferPlaybookRequest": {
         "type": "object",
         "properties": {
-          "owner": {
+          "space": {
             "type": "string",
             "maxLength": 255,
-            "description": "Owning person or Team. Required in a workspace; omitted outside a workspace means me."
+            "description": "Destination space within the same workspace. Use me or team:<name-or-id>."
           },
           "idempotencyKey": {
             "type": "string",
@@ -20910,6 +21046,7 @@
           }
         },
         "required": [
+          "space",
           "idempotencyKey"
         ],
         "additionalProperties": false
@@ -21122,10 +21259,10 @@
       "CreatePlaybookRequest": {
         "type": "object",
         "properties": {
-          "owner": {
+          "space": {
             "type": "string",
             "maxLength": 255,
-            "description": "Owning person or Team. Required in a workspace; omitted outside a workspace means me."
+            "description": "Destination space. Use me or team:<name-or-id>. Required in a workspace. Omit outside a workspace to use your personal space."
           },
           "access": {
             "type": "object",
@@ -21287,16 +21424,6 @@
                   ],
                   "additionalProperties": false
                 }
-              },
-              "inputSchema": {
-                "default": {
-                  "type": "object"
-                },
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {}
               }
             },
             "required": [
@@ -21530,16 +21657,6 @@
                   ],
                   "additionalProperties": false
                 }
-              },
-              "inputSchema": {
-                "default": {
-                  "type": "object"
-                },
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {}
               }
             },
             "required": [
@@ -21694,16 +21811,6 @@
                   ],
                   "additionalProperties": false
                 }
-              },
-              "inputSchema": {
-                "default": {
-                  "type": "object"
-                },
-                "type": "object",
-                "propertyNames": {
-                  "type": "string"
-                },
-                "additionalProperties": {}
               }
             },
             "required": [
@@ -21939,18 +22046,10 @@
             "type": "string",
             "maxLength": 255
           },
-          "input": {
-            "default": {},
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
-          },
-          "owner": {
+          "space": {
             "type": "string",
             "maxLength": 255,
-            "description": "Owning person or Team. Required in a workspace; omitted outside a workspace means me."
+            "description": "Destination space. Use me or team:<name-or-id>. Required in a workspace. Omit outside a workspace to use your personal space."
           },
           "access": {
             "type": "object",
@@ -22093,10 +22192,10 @@
       "CopyPlaybookRequest": {
         "type": "object",
         "properties": {
-          "owner": {
+          "space": {
             "type": "string",
             "maxLength": 255,
-            "description": "Owning person or Team. Required in a workspace; omitted outside a workspace means me."
+            "description": "Destination space. Use me or team:<name-or-id>. Required in a workspace. Omit outside a workspace to use your personal space."
           },
           "access": {
             "type": "object",
@@ -22276,7 +22375,7 @@
         "type": "object",
         "properties": {
           "versionId": {
-            "description": "Attach or replace the playbook version on an open case; null removes it, omission preserves it. The resulting input must satisfy the selected version's input schema.",
+            "description": "Attach or replace the playbook version on an open case; null removes it, omission preserves it.",
             "anyOf": [
               {
                 "type": "string",
@@ -22287,13 +22386,6 @@
                 "type": "null"
               }
             ]
-          },
-          "input": {
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
           },
           "title": {
             "type": "string",
@@ -23392,7 +23484,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "scopeId": {
+          "spaceId": {
             "type": "string",
             "format": "uuid"
           },
@@ -23871,7 +23963,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "scopeId": {
+          "spaceId": {
             "type": "string",
             "format": "uuid"
           },
@@ -23909,10 +24001,6 @@
               "completed",
               "cancelled"
             ]
-          },
-          "input": {
-            "type": "object",
-            "additionalProperties": true
           },
           "lockVersion": {
             "type": "integer"
@@ -24485,19 +24573,9 @@
           "title": {
             "type": "string",
             "maxLength": 255
-          },
-          "input": {
-            "default": {},
-            "type": "object",
-            "propertyNames": {
-              "type": "string"
-            },
-            "additionalProperties": {}
           }
         },
-        "required": [
-          "input"
-        ],
+        "required": [],
         "additionalProperties": false
       },
       "TaskProposal": {
@@ -25425,6 +25503,709 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "AnalyticsField": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "options"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "currency": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "trackElapsed": {
+            "type": "boolean"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "registeredOrder": {
+            "type": "integer"
+          },
+          "usageScopeIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "select",
+              "date",
+              "number",
+              "money"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "archived": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CaseQuery": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "array",
+            "description": "Structured filter conditions applied conjunctively (AND). Each entry targets a built-in attribute (status, assignee, createdAt, closedAt, activity) or custom field UUID with one typed condition (options, date, number, elapsed, activity, or missing).",
+            "items": {
+              "type": "object",
+              "required": [
+                "field"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "object",
+                  "properties": {
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "date": {
+                  "type": "object",
+                  "properties": {
+                    "from": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "through": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "period": {
+                      "type": "string",
+                      "enum": [
+                        "month",
+                        "quarter"
+                      ]
+                    },
+                    "timeZone": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "number": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "string"
+                    },
+                    "max": {
+                      "type": "string"
+                    },
+                    "currency": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "elapsed": {
+                  "type": "object",
+                  "properties": {
+                    "min": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 0
+                    },
+                    "max": {
+                      "type": "integer",
+                      "format": "int32",
+                      "minimum": 0
+                    }
+                  }
+                },
+                "activity": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "new",
+                        "completed",
+                        "stale"
+                      ]
+                    },
+                    "asOf": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                },
+                "missing": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "sorts": {
+            "type": "array",
+            "description": "Structured sort criteria applied in order.",
+            "items": {
+              "type": "object",
+              "required": [
+                "field"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "order": {
+                  "type": "string",
+                  "enum": [
+                    "asc",
+                    "desc"
+                  ],
+                  "default": "desc"
+                }
+              }
+            }
+          },
+          "rangeFilters": {
+            "type": "object",
+            "description": "Map of createdAt, closedAt, or custom date/number/money field UUIDs to inclusive range bounds.",
+            "maxProperties": 16,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "through": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "min": {
+                  "type": "string"
+                },
+                "max": {
+                  "type": "string"
+                },
+                "currency": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "completed",
+              "cancelled"
+            ]
+          },
+          "elapsedFilters": {
+            "type": "object",
+            "description": "Inclusive whole-day bounds by tracked field ID. Cases with an unknown change time do not match.",
+            "maxProperties": 16,
+            "propertyNames": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "properties": {
+                "min": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                },
+                "max": {
+                  "type": "integer",
+                  "format": "int32",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "elapsedSort": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Order by days since a tracked field's last change. Unknown times appear last."
+          },
+          "elapsedOrder": {
+            "type": "string",
+            "enum": [
+              "asc",
+              "desc"
+            ],
+            "default": "desc"
+          },
+          "assignees": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100
+          },
+          "selectionFilters": {
+            "type": "object",
+            "description": "Map of field UUIDs to option UUIDs. Options within a field use OR and different fields use AND.",
+            "propertyNames": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "minItems": 1,
+              "maxItems": 100
+            }
+          },
+          "filterField": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "min": {
+            "type": "string"
+          },
+          "max": {
+            "type": "string"
+          },
+          "filterCurrency": {
+            "type": "string"
+          },
+          "missing": {
+            "type": "boolean"
+          },
+          "dateField": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dateFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "dateTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "datePeriod": {
+            "type": "string",
+            "enum": [
+              "month",
+              "quarter"
+            ]
+          },
+          "timeZone": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "columnsConfigured": {
+            "type": "boolean"
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "status",
+              "assignee",
+              "option",
+              "createdMonth",
+              "month"
+            ]
+          },
+          "breakdown": {
+            "description": "Optional bar series by status, assignee or the UUID of a single-select field different from the horizontal axis.",
+            "type": "string"
+          },
+          "groupField": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measure": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "shape": {
+            "type": "string",
+            "enum": [
+              "bar",
+              "pie",
+              "line",
+              "donut"
+            ],
+            "description": "Chart style. The legacy donut value is accepted for compatibility."
+          },
+          "activityPeriod": {
+            "type": "string",
+            "enum": [
+              "30",
+              "90",
+              "365"
+            ],
+            "default": "90",
+            "description": "Line chart lookback in days. The chart uses the selected scopes and its own period."
+          },
+          "series": {
+            "type": "array",
+            "description": "Select one or more weekly case counts when shape is line.",
+            "minItems": 1,
+            "maxItems": 3,
+            "items": {
+              "type": "string",
+              "enum": [
+                "created",
+                "completed",
+                "cancelled"
+              ]
+            }
+          },
+          "closedPeriod": {
+            "type": "string",
+            "enum": [
+              "30",
+              "90",
+              "365",
+              "all"
+            ],
+            "default": "90"
+          },
+          "activity": {
+            "type": "string",
+            "enum": [
+              "new",
+              "completed",
+              "stale"
+            ]
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "QueryCasesRequest": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "rows",
+              "chart",
+              "activity"
+            ],
+            "default": "rows"
+          },
+          "teamId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "teams": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100
+          },
+          "query": {
+            "$ref": "#/components/schemas/CaseQuery"
+          },
+          "includePersonal": {
+            "type": "boolean",
+            "description": "Include the caller's personal space in the active account alongside the selected teams."
+          },
+          "page": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "chartViewId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "bucket": {
+            "type": "string"
+          },
+          "part": {
+            "type": "string",
+            "enum": [
+              "amount",
+              "missing"
+            ]
+          },
+          "currency": {
+            "type": "string"
+          },
+          "anchor": {
+            "type": "string",
+            "format": "date"
+          },
+          "closedAsOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "groupByTeam": {
+            "type": "boolean"
+          }
+        }
+      },
+      "QueryCasesResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer"
+          },
+          "fieldUnavailable": {
+            "type": "boolean",
+            "description": "True when a required query field is unavailable in the selected spaces and the result is empty."
+          },
+          "nextPage": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Zero-based page for the next set of cases. Omitted on the final page and for non-row queries."
+          },
+          "cases": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "code": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "completed",
+                    "cancelled"
+                  ]
+                },
+                "assignedTo": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "closedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
+                },
+                "canEdit": {
+                  "type": "boolean"
+                },
+                "spaceId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "lockVersion": {
+                  "type": "string",
+                  "pattern": "^[0-9]+$",
+                  "description": "Case version used to detect concurrent edits."
+                },
+                "values": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "elapsedDays": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          },
+          "teamCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "",
+              "week"
+            ],
+            "description": "The time bucket for line chart points (empty for non-line charts)."
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "color": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "missing": {
+                  "type": "integer"
+                },
+                "breakdownLabel": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "breakdownColor": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "breakdownPosition": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "totals": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "currency": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "points": {
+            "type": "array",
+            "description": "Weekly counts ordered by time in UTC, with each bucket labeled by its Monday (YYYY-MM-DD).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "week": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "UTC Monday start date of the week (YYYY-MM-DD).",
+                  "example": "2026-12-07"
+                },
+                "created": {
+                  "type": "integer"
+                },
+                "completed": {
+                  "type": "integer"
+                },
+                "cancelled": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "new": {
+            "type": "integer"
+          },
+          "completed": {
+            "type": "integer"
+          },
+          "stale": {
+            "type": "integer"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "anchor": {
+            "type": "string"
+          },
+          "closedAsOf": {
+            "type": "string",
+            "description": "RFC 3339 reference timestamp for closedPeriod or activity windows, or empty when unused."
           }
         }
       }

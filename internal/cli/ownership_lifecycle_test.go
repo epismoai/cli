@@ -27,12 +27,12 @@ func TestOwnershipAndLifecycleRequests(t *testing.T) {
 		field              string
 		value              any
 	}{
-		{"create default home", "POST", "/v1/playbooks", []string{"playbook", "create", "--definition", `{"title":"Guide"}`}, "owner", nil},
-		{"copy default home", "POST", "/v1/playbooks/source/copies", []string{"playbook", "copy", "source", "--source-version-id", "version"}, "owner", nil},
-		{"case explicit home without title", "POST", "/v1/cases", []string{"case", "start", "--owner", "me"}, "owner", "me"},
+		{"create default home", "POST", "/v1/playbooks", []string{"playbook", "create", "--definition", `{"title":"Guide"}`}, "space", nil},
+		{"copy default home", "POST", "/v1/playbooks/source/copies", []string{"playbook", "copy", "source", "--source-version-id", "version"}, "space", nil},
+		{"case explicit home without title", "POST", "/v1/cases", []string{"case", "start", "--space", "me"}, "space", "me"},
 		{"playbook assignment", "PATCH", "/v1/playbooks/guide/assignee", []string{"playbook", "assign", "guide", "--assigned-to", "user"}, "assignedTo", "user"},
-		{"case owner transfer", "POST", "/v1/cases/PANDA-317/transfer", []string{"case", "transfer", "PANDA-317", "--owner", "team:engineering", "--lock-version", "7"}, "owner", "team:engineering"},
-		{"playbook owner transfer", "POST", "/v1/playbooks/book/transfer", []string{"playbook", "transfer", "book", "--owner", "me"}, "owner", "me"},
+		{"case space transfer", "POST", "/v1/cases/PANDA-317/transfer", []string{"case", "transfer", "PANDA-317", "--space", "team:engineering", "--lock-version", "7"}, "space", "team:engineering"},
+		{"playbook space transfer", "POST", "/v1/playbooks/book/transfer", []string{"playbook", "transfer", "book", "--space", "me"}, "space", "me"},
 
 		{"playbook restore", "POST", "/v1/playbooks/guide/restore", []string{"playbook", "restore", "guide"}, "", nil},
 		{"case archive", "POST", "/v1/cases/PANDA-317/archive", []string{"case", "archive", "PANDA-317", "--lock-version", "3", "--yes"}, "expectedLockVersion", float64(3)},

@@ -81,9 +81,9 @@ func enrichCommands(commands []*command) []*command {
 		"review run":             {"epismo review run --personal", "epismo review run --case-id CASE_ID", "epismo -w acme review run --team-id TEAM_ID"},
 		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
 		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
-		"playbook create":        {`epismo playbook create --owner me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --owner me --request @playbook.json"},
-		"case start":             {"epismo case start --owner me --title 'Team invitation design'", "epismo case start --owner me --version-id VERSION_ID"},
-		"case update":            {`epismo case update CASE_ID --input '{"customer":"Acme"}' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --input '{"customer":"Acme"}' --lock-version 1`},
+		"playbook create":        {`epismo playbook create --space me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space me --request @playbook.json"},
+		"case start":             {"epismo case start --space me --title 'Team invitation design'", "epismo case start --space me --version-id VERSION_ID"},
+		"case update":            {`epismo case update CASE_ID --title 'Updated title' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --lock-version 1`},
 		"case list":              {"epismo case list --assigned-to me --status open"},
 		"case get":               {"epismo case get CASE_ID"},
 		"case source link":       {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://discord.com/channels/123456789012345678/234567890123456789/345678901234567890"},
@@ -170,7 +170,7 @@ func doctorCommand() *command {
 
 func examplesCommand() *command {
 	return &command{Path: "examples", Summary: "show common Epismo workflows", Run: func(_ *app, _ invocation) (any, error) {
-		return map[string]any{"examples": []any{"epismo login", "epismo case start --owner me --title 'Team invitation design'", "epismo case record append CASE_ID --kind note --origin agent --request @context.json", "epismo case list --assigned-to me --status open", "epismo case get CASE_ID", "epismo playbook list"}}, nil
+		return map[string]any{"examples": []any{"epismo login", "epismo case start --space me --title 'Team invitation design'", "epismo case record append CASE_ID --kind note --origin agent --request @context.json", "epismo case list --assigned-to me --status open", "epismo case get CASE_ID", "epismo playbook list"}}, nil
 	}}
 }
 
