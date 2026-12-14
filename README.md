@@ -30,17 +30,16 @@ Binaries and checksums are available from [GitHub Releases](https://github.com/e
 ```sh
 epismo login
 epismo workspace use acme # optional: select your workspace
-epismo case start --owner me --title "Customer onboarding"
+epismo case start --space-id me --title "Customer onboarding"
 epismo case get CASE_ID
 ```
 
 `epismo login` opens sign-in in your browser. Pass `--email you@example.com` to suggest which account to use. Public cases and playbooks can be browsed before login. Private work and writes require authentication.
 
-When creating a case or playbook in a workspace, use `--owner me` for your
-own Space or `--owner team:<name-or-id>` for a Team Space. In personal space,
-omitting `--owner` selects your own account. Use `case transfer` or
-`playbook transfer` to change the owner within the workspace while preserving
-additional sharing.
+When creating a case or playbook in a workspace, use `--space-id me` for your
+own Space or `--space-id <team-uuid>` for a Team Space. In personal space,
+you can omit `--space-id`. Use `case transfer` or `playbook transfer` to move an
+item to another space in the same workspace while preserving additional sharing.
 
 ## Find what you need
 
@@ -60,7 +59,7 @@ Use `epismo review get --review-id REVIEW_ID --include-previous` to compare a sa
 
 ## Scripts and agents
 
-Commands return JSON on stdout; errors and progress go to stderr. JSON input and output fields use `camelCase`, matching the REST API and MCP tools. Use `--output table` for interactive reading, or `--request @file.json` and `--request -` for JSON input from a file or stdin. `--request` supplies all request parameters; `case start --input` and `case update --input` supply only the case input values. On update, `--input` replaces the complete object. Attach or replace a playbook version on an open case with `case update CASE_ID --version-id VERSION_ID --lock-version N`, optionally with `--input`; the resulting input must satisfy the selected version’s schema. To remove the playbook, send an explicit null with `case update CASE_ID --request '{"versionId":null,"expectedLockVersion":3}'`, using the latest lock version. Omission preserves the current selection.
+Commands return JSON on stdout; errors and progress go to stderr. JSON input and output fields use `camelCase`, matching the REST API and MCP tools. Use `--output table` for interactive reading, or `--request @file.json` and `--request -` for JSON input from a file or stdin. `--request` supplies all request parameters. Attach or replace a playbook version on an open case with `case update CASE_ID --version-id VERSION_ID --lock-version N`. To remove the playbook, send an explicit null with `case update CASE_ID --request '{"versionId":null,"expectedLockVersion":3}'`, using the latest lock version. Omission preserves the current selection.
 
 For automation, supply a token through `EPISMO_TOKEN`. Use `--workspace <id-or-handle>` or `EPISMO_WORKSPACE` to select a workspace. Pass `--workspace null` to select personal space for one command, or set `EPISMO_WORKSPACE=null` for a shell or job. Run `epismo doctor` to inspect your setup.
 

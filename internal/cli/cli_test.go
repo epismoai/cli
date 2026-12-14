@@ -85,7 +85,7 @@ func TestCommandSurface(t *testing.T) {
 		workspace/list workspace/current workspace/use workspace/clear workspace/create workspace/checkout workspace/update workspace/member/list workspace/member/upsert workspace/member/invite workspace/member/delete workspace/member/handover workspace/invitation/revoke
 		team/invite team/invitation/list team/invitation/revoke team/invitation/get team/invitation/accept team/disconnect team/list team/create team/update team/member/list team/member/add team/member/update team/member/delete
 		credit/balance credit/checkout token/create token/list token/revoke
-		case/transfer case/start case/get case/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff case/handoff/remove case/handoff/delete case/handoff/graph/get case/handoff/graph case/handoff/candidates/list case/handoff/candidate/list case/close case/reopen case/archive case/restore case/delete
+		case/transfer case/start case/get case/list case/query case/view/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff case/handoff/remove case/handoff/delete case/handoff/graph/get case/handoff/graph case/handoff/candidates/list case/handoff/candidate/list case/close case/reopen case/archive case/restore case/delete
 		case/task/create case/task/list case/task/get case/task/update case/task/set/status case/record/append case/record/list case/record/update case/record/delete
 		review/feedback/create review/feedback/list review/feedback/delete
 		review/get review/list review/run review/act review/schedule/get review/schedule/set review/schedule/delete review/watch/get review/watch/set
@@ -110,13 +110,13 @@ func TestCommandSurface(t *testing.T) {
 
 func TestMemoryListRequest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
-		if got := request.URL.RequestURI(); got != "/v1/memories?pageSize=20&query=handoff&scopeId=team-id" {
+		if got := request.URL.RequestURI(); got != "/v1/memories?pageSize=20&query=handoff&spaceId=team-id" {
 			t.Errorf("request path = %q", got)
 		}
 		if got := request.Header.Get("Authorization"); got != "Bearer test-token" {
 			t.Errorf("authorization = %q", got)
 		}
-		_, _ = io.WriteString(w, `{"memories":[{"scopeId":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
+		_, _ = io.WriteString(w, `{"memories":[{"spaceId":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
@@ -124,7 +124,7 @@ func TestMemoryListRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	args := []string{"memory", "list", "--query", "handoff", "--scope-id", "team-id", "--page-size", "20"}
+	args := []string{"memory", "list", "--query", "handoff", "--space-id", "team-id", "--page-size", "20"}
 	if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
 	}
@@ -139,13 +139,13 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 			t.Errorf("authorization = %q", got)
 		}
 		switch request.Method + " " + request.URL.RequestURI() {
-		case "GET /v1/findings?pageSize=1&reviewId=run-id&scopeId=team-id":
+		case "GET /v1/findings?pageSize=1&reviewId=run-id&spaceId=team-id":
 			_, _ = io.WriteString(w, `{"findings":[{"id":"first-finding"}],"nextCursor":"page-2"}`)
-		case "GET /v1/findings?cursor=page-2&pageSize=1&reviewId=run-id&scopeId=team-id":
+		case "GET /v1/findings?cursor=page-2&pageSize=1&reviewId=run-id&spaceId=team-id":
 			_, _ = io.WriteString(w, `{"findings":[{"id":"second-finding"}]}`)
-		case "GET /v1/findings/graph?scopeId=team-id":
-			_, _ = io.WriteString(w, `{"scopeId":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
-		case "DELETE /v1/findings/first-finding?scopeId=team-id":
+		case "GET /v1/findings/graph?spaceId=team-id":
+			_, _ = io.WriteString(w, `{"spaceId":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
+		case "DELETE /v1/findings/first-finding?spaceId=team-id":
 			_, _ = io.WriteString(w, `{}`)
 		default:
 			t.Errorf("unexpected request: %s %s", request.Method, request.URL.RequestURI())
@@ -165,7 +165,7 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 		{[]string{"finding", "graph", "get"}, []string{"test-node"}},
 		{[]string{"finding", "delete", "first-finding"}, nil},
 	} {
-		args := append(tc.args, "--scope-id", "team-id")
+		args := append(tc.args, "--space-id", "team-id")
 		var stdout, stderr bytes.Buffer
 		if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 			t.Fatalf("%v: exit = %d, stderr = %s", args, code, stderr.String())
@@ -1016,4 +1016,48 @@ func TestTaskStatusCommandsUseExplicitResults(t *testing.T) {
 	if code := Main([]string{"task", "set", "status", "task-1", "--status", "closed", "--lock-version", "2"}, "test", strings.NewReader(""), &out, &errOut); code == 0 {
 		t.Fatal("legacy closed status accepted")
 	}
+}
+
+func TestQuerySavedCaseView(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /v1/case-views":
+			io.WriteString(w, `{"views":[{"id":"view-id","name":"Pipeline","query":{"closedPeriod":"30"}}]}`)
+		case "POST /v1/cases/query":
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			if !reflect.DeepEqual(body, map[string]any{"viewId": "view-id", "spaceIds": []any{"me", "team-id"}}) && !reflect.DeepEqual(body, map[string]any{"query": map[string]any{"closedPeriod": "30"}, "page": "1", "groupBySpace": true}) {
+				t.Errorf("unexpected query: %v", body)
+			}
+			io.WriteString(w, `{"cases":[],"total":0}`)
+		default:
+			t.Errorf("unexpected request %s %s", r.Method, r.URL)
+		}
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+	run := func(args ...string) string {
+		t.Helper()
+		var stdout, stderr bytes.Buffer
+		if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+			t.Fatalf("%v: %s", args, stderr.String())
+		}
+		return stdout.String()
+	}
+	var result struct {
+		Views []struct {
+			Id    string
+			Query json.RawMessage
+		}
+	}
+	if err := json.Unmarshal([]byte(run("case", "view", "list")), &result); err != nil || len(result.Views) != 1 {
+		t.Fatalf("views: %v, %v", result, err)
+	}
+	view := result.Views[0]
+	run("case", "query", "--view-id", view.Id, "--space-ids", "me,team-id")
+	run("case", "query", "--query", string(view.Query), "--page", "1", "--group-by-space")
 }

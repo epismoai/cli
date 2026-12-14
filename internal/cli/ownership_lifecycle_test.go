@@ -27,12 +27,12 @@ func TestOwnershipAndLifecycleRequests(t *testing.T) {
 		field              string
 		value              any
 	}{
-		{"create default home", "POST", "/v1/playbooks", []string{"playbook", "create", "--definition", `{"title":"Guide"}`}, "owner", nil},
-		{"copy default home", "POST", "/v1/playbooks/source/copies", []string{"playbook", "copy", "source", "--source-version-id", "version"}, "owner", nil},
-		{"case explicit home without title", "POST", "/v1/cases", []string{"case", "start", "--owner", "me"}, "owner", "me"},
+		{"create default home", "POST", "/v1/playbooks", []string{"playbook", "create", "--definition", `{"title":"Guide"}`}, "spaceId", nil},
+		{"copy default home", "POST", "/v1/playbooks/source/copies", []string{"playbook", "copy", "source", "--source-version-id", "version"}, "spaceId", nil},
+		{"case explicit home without title", "POST", "/v1/cases", []string{"case", "start", "--space-id", "me"}, "spaceId", "me"},
 		{"playbook assignment", "PATCH", "/v1/playbooks/guide/assignee", []string{"playbook", "assign", "guide", "--assigned-to", "user"}, "assignedTo", "user"},
-		{"case owner transfer", "POST", "/v1/cases/PANDA-317/transfer", []string{"case", "transfer", "PANDA-317", "--owner", "team:engineering", "--lock-version", "7"}, "owner", "team:engineering"},
-		{"playbook owner transfer", "POST", "/v1/playbooks/book/transfer", []string{"playbook", "transfer", "book", "--owner", "me"}, "owner", "me"},
+		{"case space transfer", "POST", "/v1/cases/PANDA-317/transfer", []string{"case", "transfer", "PANDA-317", "--space-id", "11111111-1111-4111-8111-111111111111", "--lock-version", "7"}, "spaceId", "11111111-1111-4111-8111-111111111111"},
+		{"playbook space transfer", "POST", "/v1/playbooks/book/transfer", []string{"playbook", "transfer", "book", "--space-id", "me"}, "spaceId", "me"},
 
 		{"playbook restore", "POST", "/v1/playbooks/guide/restore", []string{"playbook", "restore", "guide"}, "", nil},
 		{"case archive", "POST", "/v1/cases/PANDA-317/archive", []string{"case", "archive", "PANDA-317", "--lock-version", "3", "--yes"}, "expectedLockVersion", float64(3)},
