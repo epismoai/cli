@@ -134,6 +134,15 @@ func caseCommands() []*command {
 	start := apiOperation("case start", "start a research, implementation, planning, or review effort; omit --version-id without a playbook. Reuse an existing case for the same goal, then save context with case record append", nil, http.MethodPost, staticEndpoint("/v1/cases"), requestBody, true, spaceOption(), str("--version-id", "versionId", "playbook version ID"), str("--title", "title", "case title"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
 	get := publicApiOperation("case get", "read saved case context before continuing; pass the case code (for example PANDA-317) or UUID. Check goals, constraints, decisions, artifacts, and next steps. Work readers receive the latest full review and review job; use review list --case-id for history. Public cases return published content without login; this does not restore an agent session", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, requestNone)
 	list := publicApiOperation("case list", "find readable cases, including public cases without login, most recently updated first; match the intended goal before case get", nil, http.MethodGet, staticEndpoint("/v1/cases"), requestQuery, append(pagingOptions(), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable cases", "only_me", "shared", "anyone"), str("--playbook-id", "playbookId", "only cases started from this playbook"), boolOption("--archived", "archived", "list archived cases for restore or deletion"), str("--assigned-to", "assignedTo", "only cases assigned to this account"), choice("--status", "status", "case status", "open", "completed", "cancelled"))...)
+	views := apiOperation("case view list", "list saved views and their reusable queries; choose spaces when running case query", nil, http.MethodGet, staticEndpoint("/v1/case-views"), requestNone, false)
+	query := apiOperation("case query", "query case rows using a saved view or inline filters; pass nextPage and closedAsOf to continue", nil, http.MethodPost, staticEndpoint("/v1/cases/query"), requestBody, false,
+		csv("--space-ids", "spaceIds", "comma-separated Space UUIDs or me (default me)"),
+		str("--view-id", "viewId", "saved view UUID from case view list; overrides --query"),
+		object("--query", "query", "JSON query from case view list with filters, sorts, columns, columnsConfigured and closedPeriod"),
+		str("--page", "page", "zero-based page number"),
+		str("--closed-as-of", "closedAsOf", "closed-case reference timestamp from the previous response"),
+		boolOption("--group-by-space", "groupBySpace", "group rows in requested Space order and include counts"))
+	query.Safety.DryRun = false // Querying rows is a read-only POST.
 	accessGet := apiOperation("case access get", "get a case's visibility and viewer/editor grants", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/access" }, requestNone, false)
 	transfer := lockedMutation("case transfer", "move to another space in the same workspace and preserve additional sharing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/transfer" }, requiredOption(spaceOption()))
 	accessSet := lockedMutation("case access set", "replace visibility and additional viewer/editor grants; use transfer to move to another space", "case-id", http.MethodPut, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/access" }, requiredOption(object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID")))
@@ -145,7 +154,7 @@ func caseCommands() []*command {
 	archive := lockedMutation("case archive", "archive a case while retaining its work; requires editing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/archive" })
 	restore := lockedMutation("case restore", "restore an archived case without changing status, sharing, or assignment; requires editing", "case-id", http.MethodPost, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/restore" })
 	remove := lockedMutation("case delete", "permanently delete an archived case and its work; requires ownership", "case-id", http.MethodDelete, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) })
-	return []*command{start, get, list, accessGet, accessSet, transfer, share, assign, update, close, reopen, archive, restore, remove}
+	return []*command{start, get, list, views, query, accessGet, accessSet, transfer, share, assign, update, close, reopen, archive, restore, remove}
 }
 
 func caseHandoffCommands() []*command {

@@ -117,6 +117,8 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"review delete":                {"delete", "/v1/reports/{reportId}"},
 		"review cancel":                {"post", "/v1/reports/jobs/{jobId}/cancel"},
 		"case list":                    {"get", "/v1/cases"},
+		"case view list":               {"get", "/v1/case-views"},
+		"case query":                   {"post", "/v1/cases/query"},
 		"case access get":              {"get", "/v1/cases/{caseId}/access"},
 		"case access set":              {"put", "/v1/cases/{caseId}/access"},
 		"case share":                   {"post", "/v1/cases/{caseId}/share"},

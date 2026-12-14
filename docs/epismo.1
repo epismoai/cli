@@ -34,15 +34,21 @@ commands reject this option instead of ignoring it.
 .B -y, --yes
 Skip an interactive confirmation prompt.
 .SH DESTINATION SPACE
-Workspace creation, copying, and moves between spaces require --space me or
---space team:NAME-OR-ID when a workspace is selected, including a saved default.
+Workspace creation, copying, and moves between spaces require --space-id me or
+--space-id TEAM-UUID when a workspace is selected, including a saved default.
 Outside a workspace, creation and copying default to the caller's personal space.
 Use case transfer or playbook transfer to move within a workspace while preserving
 additional sharing.
+.SH SAVED CASE VIEWS
+Use case view list to find saved queries. Pass --view-id to case query to run
+a saved view, or pass an edited JSON query with --query and omit --view-id.
+Select spaces separately with --space-ids (defaults to me).
 .SH EXAMPLES
 .nf
 epismo workspace use acme
-epismo case start --space me --title "Customer Onboarding"
+epismo case start --space-id me --title "Customer Onboarding"
+epismo case view list
+epismo case query --view-id VIEW_ID --space-ids me,TEAM-UUID
 epismo case record append CASE_ID --kind note --content "Completed setup"
 epismo -w acme playbook search onboarding --output table
 .fi
