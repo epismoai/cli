@@ -110,13 +110,13 @@ func TestCommandSurface(t *testing.T) {
 
 func TestMemoryListRequest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
-		if got := request.URL.RequestURI(); got != "/v1/memories?pageSize=20&query=handoff&scopeId=team-id" {
+		if got := request.URL.RequestURI(); got != "/v1/memories?pageSize=20&query=handoff&spaceId=team-id" {
 			t.Errorf("request path = %q", got)
 		}
 		if got := request.Header.Get("Authorization"); got != "Bearer test-token" {
 			t.Errorf("authorization = %q", got)
 		}
-		_, _ = io.WriteString(w, `{"memories":[{"scopeId":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
+		_, _ = io.WriteString(w, `{"memories":[{"spaceId":"team-id","title":"Handoffs","content":"Review handoffs"}]}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
@@ -124,7 +124,7 @@ func TestMemoryListRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	args := []string{"memory", "list", "--query", "handoff", "--scope-id", "team-id", "--page-size", "20"}
+	args := []string{"memory", "list", "--query", "handoff", "--space-id", "team-id", "--page-size", "20"}
 	if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
 	}
@@ -139,13 +139,13 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 			t.Errorf("authorization = %q", got)
 		}
 		switch request.Method + " " + request.URL.RequestURI() {
-		case "GET /v1/findings?pageSize=1&reviewId=run-id&scopeId=team-id":
+		case "GET /v1/findings?pageSize=1&reviewId=run-id&spaceId=team-id":
 			_, _ = io.WriteString(w, `{"findings":[{"id":"first-finding"}],"nextCursor":"page-2"}`)
-		case "GET /v1/findings?cursor=page-2&pageSize=1&reviewId=run-id&scopeId=team-id":
+		case "GET /v1/findings?cursor=page-2&pageSize=1&reviewId=run-id&spaceId=team-id":
 			_, _ = io.WriteString(w, `{"findings":[{"id":"second-finding"}]}`)
-		case "GET /v1/findings/graph?scopeId=team-id":
-			_, _ = io.WriteString(w, `{"scopeId":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
-		case "DELETE /v1/findings/first-finding?scopeId=team-id":
+		case "GET /v1/findings/graph?spaceId=team-id":
+			_, _ = io.WriteString(w, `{"spaceId":"team-id","nodes":[{"id":"test-node"}],"edges":[],"findings":[]}`)
+		case "DELETE /v1/findings/first-finding?spaceId=team-id":
 			_, _ = io.WriteString(w, `{}`)
 		default:
 			t.Errorf("unexpected request: %s %s", request.Method, request.URL.RequestURI())
@@ -165,7 +165,7 @@ func TestFindingCommandsUseScopedAPI(t *testing.T) {
 		{[]string{"finding", "graph", "get"}, []string{"test-node"}},
 		{[]string{"finding", "delete", "first-finding"}, nil},
 	} {
-		args := append(tc.args, "--scope-id", "team-id")
+		args := append(tc.args, "--space-id", "team-id")
 		var stdout, stderr bytes.Buffer
 		if code := Main(args, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 			t.Fatalf("%v: exit = %d, stderr = %s", args, code, stderr.String())

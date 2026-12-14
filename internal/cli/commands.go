@@ -20,46 +20,46 @@ func buildCommands() []*command {
 	commands = append(commands, caseCommands()...)
 	commands = append(commands, caseSourceCommands()...)
 	commands = append(commands, reviewCommands()...)
-	memoryScope := str("--scope-id", "scopeId", "target scope UUID (personal Space or team ID in the active workspace)")
+	memorySpace := str("--space-id", "spaceId", "target Space UUID or \"me\" (default: \"me\")")
 	commands = append(commands,
-		apiOperation("memory list", "list Core Memory notes in your active personal or workspace space, or in a team you belong to", nil, http.MethodGet, func(invocation) string {
+		apiOperation("memory list", "list Core Memory notes in your active personal Space, or in a team Space you belong to", nil, http.MethodGet, func(invocation) string {
 			return "/v1/memories"
 		}, requestQuery, false, append(pagingOptions(),
-			memoryScope,
+			memorySpace,
 			str("--query", "query", "search memory title or content"),
 		)...),
-		apiOperation("memory create", "create a Core Memory note in an authorized scope", nil, http.MethodPost, func(invocation) string {
+		apiOperation("memory create", "create a Core Memory note in an authorized Space", nil, http.MethodPost, func(invocation) string {
 			return "/v1/memories"
 		}, requestBody, false,
-			memoryScope,
+			memorySpace,
 			str("--title", "title", "optional short heading (max 160 bytes)"),
 			requiredOption(str("--content", "content", "Markdown note body (1 to 4,000 bytes)")),
 		),
-		apiOperation("memory update", "update a Core Memory note in an authorized scope", []string{"memory-id"}, http.MethodPatch, func(i invocation) string {
+		apiOperation("memory update", "update a Core Memory note in an authorized Space", []string{"memory-id"}, http.MethodPatch, func(i invocation) string {
 			return "/v1/memories/" + escaped(i.positional(0))
 		}, requestBody, false,
-			memoryScope,
+			memorySpace,
 			str("--title", "title", "optional replacement heading (max 160 bytes)"),
 			requiredOption(str("--content", "content", "replacement Markdown note body (1 to 4,000 bytes)")),
 			integer("--lock-version", "lockVersion", "optional expected lockVersion for optimistic concurrency"),
 		),
-		apiOperation("memory delete", "delete a Core Memory note from an authorized scope", []string{"memory-id"}, http.MethodDelete, func(i invocation) string {
+		apiOperation("memory delete", "delete a Core Memory note from an authorized Space", []string{"memory-id"}, http.MethodDelete, func(i invocation) string {
 			return "/v1/memories/" + escaped(i.positional(0))
 		}, requestQuery, false,
-			memoryScope,
+			memorySpace,
 		),
 	)
-	findingScope := str("--scope-id", "scopeId", "target scope UUID (personal Space or team ID in the active workspace)")
+	findingSpace := str("--space-id", "spaceId", "target Space UUID or \"me\" (default: \"me\")")
 	commands = append(commands,
-		apiOperation("finding list", "list active review findings in an authorized scope", nil, http.MethodGet, func(invocation) string {
+		apiOperation("finding list", "list active review findings in an authorized Space", nil, http.MethodGet, func(invocation) string {
 			return "/v1/findings"
-		}, requestQuery, false, append(pagingOptions(), findingScope, str("--review-id", "reviewId", "filter by the originating review UUID"))...),
-		apiOperation("finding graph get", "get Finding Graph nodes, edges, and supporting finding IDs for an authorized scope", nil, http.MethodGet, func(invocation) string {
+		}, requestQuery, false, append(pagingOptions(), findingSpace, str("--review-id", "reviewId", "filter by the originating review UUID"))...),
+		apiOperation("finding graph get", "get Finding Graph nodes, edges, and supporting finding IDs for an authorized Space", nil, http.MethodGet, func(invocation) string {
 			return "/v1/findings/graph"
-		}, requestQuery, false, findingScope),
+		}, requestQuery, false, findingSpace),
 		apiOperation("finding delete", "remove a finding from active use", []string{"finding-id"}, http.MethodDelete, func(i invocation) string {
 			return "/v1/findings/" + escaped(i.positional(0))
-		}, requestQuery, false, findingScope),
+		}, requestQuery, false, findingSpace),
 	)
 	commands = append(commands, caseHandoffCommands()...)
 	commands = append(commands, caseTaskCommands()...)
@@ -81,8 +81,8 @@ func enrichCommands(commands []*command) []*command {
 		"review run":             {"epismo review run --personal", "epismo review run --case-id CASE_ID", "epismo -w acme review run --team-id TEAM_ID"},
 		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
 		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
-		"playbook create":        {`epismo playbook create --space me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space me --request @playbook.json"},
-		"case start":             {"epismo case start --space me --title 'Team invitation design'", "epismo case start --space me --version-id VERSION_ID"},
+		"playbook create":        {`epismo playbook create --space-id me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space-id me --request @playbook.json"},
+		"case start":             {"epismo case start --space-id me --title 'Team invitation design'", "epismo case start --space-id me --version-id VERSION_ID"},
 		"case update":            {`epismo case update CASE_ID --title 'Updated title' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --lock-version 1`},
 		"case list":              {"epismo case list --assigned-to me --status open"},
 		"case get":               {"epismo case get CASE_ID"},
@@ -170,7 +170,7 @@ func doctorCommand() *command {
 
 func examplesCommand() *command {
 	return &command{Path: "examples", Summary: "show common Epismo workflows", Run: func(_ *app, _ invocation) (any, error) {
-		return map[string]any{"examples": []any{"epismo login", "epismo case start --space me --title 'Team invitation design'", "epismo case record append CASE_ID --kind note --origin agent --request @context.json", "epismo case list --assigned-to me --status open", "epismo case get CASE_ID", "epismo playbook list"}}, nil
+		return map[string]any{"examples": []any{"epismo login", "epismo case start --space-id me --title 'Team invitation design'", "epismo case record append CASE_ID --kind note --origin agent --request @context.json", "epismo case list --assigned-to me --status open", "epismo case get CASE_ID", "epismo playbook list"}}, nil
 	}}
 }
 

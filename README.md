@@ -30,15 +30,15 @@ Binaries and checksums are available from [GitHub Releases](https://github.com/e
 ```sh
 epismo login
 epismo workspace use acme # optional: select your workspace
-epismo case start --space me --title "Customer onboarding"
+epismo case start --space-id me --title "Customer onboarding"
 epismo case get CASE_ID
 ```
 
 `epismo login` opens sign-in in your browser. Pass `--email you@example.com` to suggest which account to use. Public cases and playbooks can be browsed before login. Private work and writes require authentication.
 
-When creating a case or playbook in a workspace, use `--space me` for your
-own Space or `--space team:<name-or-id>` for a Team Space. In personal space,
-you can omit `--space`. Use `case transfer` or `playbook transfer` to move an
+When creating a case or playbook in a workspace, use `--space-id me` for your
+own Space or `--space-id <team-uuid>` for a Team Space. In personal space,
+you can omit `--space-id`. Use `case transfer` or `playbook transfer` to move an
 item to another space in the same workspace while preserving additional sharing.
 
 ## Find what you need

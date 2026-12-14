@@ -389,5 +389,5 @@ func playbookSuggestionDetailCommands() []*command {
 }
 
 func spaceOption() optionSpec {
-	return str("--space", "space", "destination space: me or team:<name-or-id>; required in a workspace and for transfers")
+	return str("--space-id", "spaceId", "destination Space UUID or \"me\"; required in a workspace and for transfers")
 }

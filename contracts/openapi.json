@@ -10736,7 +10736,7 @@
           "playbooks"
         ],
         "summary": "Move a playbook to another space",
-        "description": "Space is me or team:<name-or-id> and is required. Preserves additional sharing and stays within the owning account.",
+        "description": "spaceId is \"me\" or a Team Space UUID and is required. Preserves additional sharing and stays within the owning account.",
         "parameters": [
           {
             "name": "playbookId",
@@ -10883,7 +10883,7 @@
           "cases"
         ],
         "summary": "Move a case to another space",
-        "description": "Space is me or team:<name-or-id> and is required. Requires the current lock version. Preserves additional sharing and stays within the owning account.",
+        "description": "spaceId is \"me\" or a Team Space UUID and is required. Requires the current lock version. Preserves additional sharing and stays within the owning account.",
         "parameters": [
           {
             "name": "caseId",
@@ -18577,7 +18577,7 @@
           "reviews"
         ],
         "summary": "GET /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -18589,7 +18589,7 @@
           },
           {
             "in": "query",
-            "name": "scopeId",
+            "name": "spaceId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -18651,7 +18651,7 @@
                         "type": "object",
                         "required": [
                           "id",
-                          "scopeId",
+                          "spaceId",
                           "title",
                           "content",
                           "lockVersion",
@@ -18664,7 +18664,7 @@
                             "type": "string",
                             "format": "uuid"
                           },
-                          "scopeId": {
+                          "spaceId": {
                             "type": "string",
                             "format": "uuid"
                           },
@@ -18892,7 +18892,7 @@
           "reviews"
         ],
         "summary": "POST /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -18924,7 +18924,7 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                  "scopeId": {
+                  "spaceId": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -18958,7 +18958,7 @@
                       "type": "object",
                       "required": [
                         "id",
-                        "scopeId",
+                        "spaceId",
                         "title",
                         "content",
                         "lockVersion",
@@ -18971,7 +18971,7 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "scopeId": {
+                        "spaceId": {
                           "type": "string",
                           "format": "uuid"
                         },
@@ -19207,7 +19207,7 @@
           "reviews"
         ],
         "summary": "PATCH /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -19248,7 +19248,7 @@
                 ],
                 "additionalProperties": false,
                 "properties": {
-                  "scopeId": {
+                  "spaceId": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -19287,7 +19287,7 @@
                       "type": "object",
                       "required": [
                         "id",
-                        "scopeId",
+                        "spaceId",
                         "title",
                         "content",
                         "lockVersion",
@@ -19300,7 +19300,7 @@
                           "type": "string",
                           "format": "uuid"
                         },
-                        "scopeId": {
+                        "spaceId": {
                           "type": "string",
                           "format": "uuid"
                         },
@@ -19534,7 +19534,7 @@
           "reviews"
         ],
         "summary": "DELETE /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using scopeId.",
+        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -19555,7 +19555,7 @@
           },
           {
             "in": "query",
-            "name": "scopeId",
+            "name": "spaceId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19805,7 +19805,7 @@
           },
           {
             "in": "query",
-            "name": "scopeId",
+            "name": "spaceId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19948,7 +19948,7 @@
           },
           {
             "in": "query",
-            "name": "scopeId",
+            "name": "spaceId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -19974,13 +19974,13 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "scopeId",
+                    "spaceId",
                     "nodes",
                     "edges"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "scopeId": {
+                    "spaceId": {
                       "type": "string",
                       "format": "uuid"
                     },
@@ -20086,7 +20086,7 @@
           },
           {
             "in": "query",
-            "name": "scopeId",
+            "name": "spaceId",
             "schema": {
               "type": "string",
               "format": "uuid"
@@ -20710,9 +20710,7 @@
         "summary": "List fields",
         "security": [
           {
-            "OAuth2": [
-              "read"
-            ]
+            "OAuth2": ["read"]
           }
         ],
         "description": "List field IDs, types, and ordered options in the personal space or the selected team.",
@@ -20726,11 +20724,11 @@
             }
           },
           {
-            "name": "teamId",
+            "name": "spaceId",
             "in": "query",
+            "description": "Target space UUID or \"me\" for the caller's personal space (default: \"me\").",
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "type": "string"
             }
           }
         ],
@@ -20747,9 +20745,6 @@
                       "items": {
                         "$ref": "#/components/schemas/AnalyticsField"
                       }
-                    },
-                    "canManage": {
-                      "type": "boolean"
                     },
                     "values": {
                       "type": "object",
@@ -20780,9 +20775,7 @@
         "summary": "Query cases",
         "security": [
           {
-            "OAuth2": [
-              "read"
-            ]
+            "OAuth2": ["read"]
           }
         ],
         "description": "Use the same authenticated query as the Web case list and saved charts. Select rows, grouped counts and totals, or the three Home counters. The scope and case read permissions apply to every result.",
@@ -21008,10 +21001,10 @@
       "TransferCaseRequest": {
         "type": "object",
         "properties": {
-          "space": {
+          "spaceId": {
             "type": "string",
             "maxLength": 255,
-            "description": "Destination space within the same workspace. Use me or team:<name-or-id>."
+            "description": "Destination space within the same workspace. Use \"me\" or a Team Space UUID."
           },
           "expectedLockVersion": {
             "type": "integer",
@@ -21025,7 +21018,7 @@
           }
         },
         "required": [
-          "space",
+          "spaceId",
           "expectedLockVersion",
           "idempotencyKey"
         ],
@@ -21034,10 +21027,10 @@
       "TransferPlaybookRequest": {
         "type": "object",
         "properties": {
-          "space": {
+          "spaceId": {
             "type": "string",
             "maxLength": 255,
-            "description": "Destination space within the same workspace. Use me or team:<name-or-id>."
+            "description": "Destination space within the same workspace. Use \"me\" or a Team Space UUID."
           },
           "idempotencyKey": {
             "type": "string",
@@ -21046,7 +21039,7 @@
           }
         },
         "required": [
-          "space",
+          "spaceId",
           "idempotencyKey"
         ],
         "additionalProperties": false
@@ -21259,10 +21252,10 @@
       "CreatePlaybookRequest": {
         "type": "object",
         "properties": {
-          "space": {
+          "spaceId": {
             "type": "string",
             "maxLength": 255,
-            "description": "Destination space. Use me or team:<name-or-id>. Required in a workspace. Omit outside a workspace to use your personal space."
+            "description": "Destination Space UUID or \"me\". Required in a workspace. Omit outside a workspace to use your personal space."
           },
           "access": {
             "type": "object",
@@ -22046,10 +22039,10 @@
             "type": "string",
             "maxLength": 255
           },
-          "space": {
+          "spaceId": {
             "type": "string",
             "maxLength": 255,
-            "description": "Destination space. Use me or team:<name-or-id>. Required in a workspace. Omit outside a workspace to use your personal space."
+            "description": "Destination Space UUID or \"me\". Required in a workspace. Omit outside a workspace to use your personal space."
           },
           "access": {
             "type": "object",
@@ -22192,10 +22185,10 @@
       "CopyPlaybookRequest": {
         "type": "object",
         "properties": {
-          "space": {
+          "spaceId": {
             "type": "string",
             "maxLength": 255,
-            "description": "Destination space. Use me or team:<name-or-id>. Required in a workspace. Omit outside a workspace to use your personal space."
+            "description": "Destination Space UUID or \"me\". Required in a workspace. Omit outside a workspace to use your personal space."
           },
           "access": {
             "type": "object",
@@ -25370,7 +25363,7 @@
         "type": "object",
         "required": [
           "id",
-          "scopeId",
+          "spaceId",
           "title",
           "content"
         ],
@@ -25380,7 +25373,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "scopeId": {
+          "spaceId": {
             "type": "string",
             "format": "uuid"
           },
@@ -25522,8 +25515,9 @@
           "name": {
             "type": "string"
           },
-          "enabled": {
-            "type": "boolean"
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
           },
           "currency": {
             "type": [
@@ -25540,7 +25534,7 @@
           "registeredOrder": {
             "type": "integer"
           },
-          "usageScopeIds": {
+          "enabledSpaceIds": {
             "type": "array",
             "items": {
               "type": "string",
@@ -25588,98 +25582,50 @@
         "properties": {
           "filters": {
             "type": "array",
-            "description": "Structured filter conditions applied conjunctively (AND). Each entry targets a built-in attribute (status, assignee, createdAt, closedAt, activity) or custom field UUID with one typed condition (options, date, number, elapsed, activity, or missing).",
+            "description": "Structured filter conditions applied conjunctively (AND). Each entry targets a built-in attribute (status, assignee, createdAt, closedAt, activity) or custom field UUID with one typed condition (options, date, number, elapsed, activity, or hasValue).",
             "items": {
               "type": "object",
-              "required": [
-                "field"
-              ],
+              "required": ["field"],
               "properties": {
-                "field": {
-                  "type": "string"
-                },
+                "field": { "type": "string" },
                 "options": {
                   "type": "object",
                   "properties": {
-                    "values": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      }
-                    }
+                    "values": { "type": "array", "items": { "type": "string" } }
                   }
                 },
                 "date": {
                   "type": "object",
                   "properties": {
-                    "from": {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    "through": {
-                      "type": "string",
-                      "format": "date"
-                    },
-                    "period": {
-                      "type": "string",
-                      "enum": [
-                        "month",
-                        "quarter"
-                      ]
-                    },
-                    "timeZone": {
-                      "type": "string"
-                    }
+                    "from": { "type": "string", "format": "date" },
+                    "through": { "type": "string", "format": "date" }
                   }
                 },
                 "number": {
                   "type": "object",
                   "properties": {
-                    "min": {
-                      "type": "string"
-                    },
-                    "max": {
-                      "type": "string"
-                    },
-                    "currency": {
-                      "type": "string"
-                    }
+                    "min": { "type": "string" },
+                    "max": { "type": "string" },
+                    "currency": { "type": "string" }
                   }
                 },
                 "elapsed": {
                   "type": "object",
                   "properties": {
-                    "min": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 0
-                    },
-                    "max": {
-                      "type": "integer",
-                      "format": "int32",
-                      "minimum": 0
-                    }
+                    "min": { "type": "integer", "format": "int32", "minimum": 0 },
+                    "max": { "type": "integer", "format": "int32", "minimum": 0 }
                   }
                 },
                 "activity": {
                   "type": "object",
                   "properties": {
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "new",
-                        "completed",
-                        "stale"
-                      ]
-                    },
-                    "asOf": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
+                    "kind": { "type": "string", "enum": ["new", "completed", "stale"] },
+                    "asOf": { "type": "string", "format": "date-time" }
                   }
                 },
-                "missing": {
-                  "type": "object"
+                "hasValue": {
+                  "type": "boolean",
+                  "description": "True matches cases with a value for the field; false matches cases missing a value."
                 }
               }
             }
@@ -25689,169 +25635,12 @@
             "description": "Structured sort criteria applied in order.",
             "items": {
               "type": "object",
-              "required": [
-                "field"
-              ],
+              "required": ["field"],
               "properties": {
-                "field": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "order": {
-                  "type": "string",
-                  "enum": [
-                    "asc",
-                    "desc"
-                  ],
-                  "default": "desc"
-                }
+                "field": { "type": "string", "format": "uuid" },
+                "order": { "type": "string", "enum": ["asc", "desc"], "default": "desc" }
               }
             }
-          },
-          "rangeFilters": {
-            "type": "object",
-            "description": "Map of createdAt, closedAt, or custom date/number/money field UUIDs to inclusive range bounds.",
-            "maxProperties": 16,
-            "additionalProperties": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "from": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "through": {
-                  "type": "string",
-                  "format": "date"
-                },
-                "min": {
-                  "type": "string"
-                },
-                "max": {
-                  "type": "string"
-                },
-                "currency": {
-                  "type": "string"
-                }
-              }
-            }
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "open",
-              "completed",
-              "cancelled"
-            ]
-          },
-          "elapsedFilters": {
-            "type": "object",
-            "description": "Inclusive whole-day bounds by tracked field ID. Cases with an unknown change time do not match.",
-            "maxProperties": 16,
-            "propertyNames": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "additionalProperties": {
-              "type": "object",
-              "minProperties": 1,
-              "additionalProperties": false,
-              "properties": {
-                "min": {
-                  "type": "integer",
-                  "format": "int32",
-                  "minimum": 0
-                },
-                "max": {
-                  "type": "integer",
-                  "format": "int32",
-                  "minimum": 0
-                }
-              }
-            }
-          },
-          "elapsedSort": {
-            "type": "string",
-            "format": "uuid",
-            "description": "Order by days since a tracked field's last change. Unknown times appear last."
-          },
-          "elapsedOrder": {
-            "type": "string",
-            "enum": [
-              "asc",
-              "desc"
-            ],
-            "default": "desc"
-          },
-          "assignees": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "maxItems": 100
-          },
-          "selectionFilters": {
-            "type": "object",
-            "description": "Map of field UUIDs to option UUIDs. Options within a field use OR and different fields use AND.",
-            "propertyNames": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "additionalProperties": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "minItems": 1,
-              "maxItems": 100
-            }
-          },
-          "filterField": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "options": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "min": {
-            "type": "string"
-          },
-          "max": {
-            "type": "string"
-          },
-          "filterCurrency": {
-            "type": "string"
-          },
-          "missing": {
-            "type": "boolean"
-          },
-          "dateField": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "dateFrom": {
-            "type": "string",
-            "format": "date"
-          },
-          "dateTo": {
-            "type": "string",
-            "format": "date"
-          },
-          "datePeriod": {
-            "type": "string",
-            "enum": [
-              "month",
-              "quarter"
-            ]
-          },
-          "timeZone": {
-            "type": "string"
           },
           "columns": {
             "type": "array",
@@ -25886,21 +25675,12 @@
           },
           "shape": {
             "type": "string",
-            "enum": [
-              "bar",
-              "pie",
-              "line",
-              "donut"
-            ],
-            "description": "Chart style. The legacy donut value is accepted for compatibility."
+            "enum": ["bar", "pie", "line"],
+            "description": "Chart style."
           },
           "activityPeriod": {
             "type": "string",
-            "enum": [
-              "30",
-              "90",
-              "365"
-            ],
+            "enum": ["30", "90", "365"],
             "default": "90",
             "description": "Line chart lookback in days. The chart uses the selected scopes and its own period."
           },
@@ -25911,11 +25691,7 @@
             "maxItems": 3,
             "items": {
               "type": "string",
-              "enum": [
-                "created",
-                "completed",
-                "cancelled"
-              ]
+              "enum": ["created", "completed", "cancelled"]
             }
           },
           "closedPeriod": {
@@ -25927,18 +25703,6 @@
               "all"
             ],
             "default": "90"
-          },
-          "activity": {
-            "type": "string",
-            "enum": [
-              "new",
-              "completed",
-              "stale"
-            ]
-          },
-          "asOf": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       },
@@ -25954,55 +25718,30 @@
             ],
             "default": "rows"
           },
-          "teamId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "teams": {
+          "spaceIds": {
             "type": "array",
+            "description": "Space UUIDs or \"me\" for the caller's personal space in the selected order. Omit to query [\"me\"].",
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "type": "string"
             },
             "maxItems": 100
           },
           "query": {
             "$ref": "#/components/schemas/CaseQuery"
           },
-          "includePersonal": {
-            "type": "boolean",
-            "description": "Include the caller's personal space in the active account alongside the selected teams."
-          },
           "page": {
             "type": "string",
             "pattern": "^[0-9]+$"
           },
-          "chartViewId": {
+          "viewId": {
             "type": "string",
             "format": "uuid"
-          },
-          "bucket": {
-            "type": "string"
-          },
-          "part": {
-            "type": "string",
-            "enum": [
-              "amount",
-              "missing"
-            ]
-          },
-          "currency": {
-            "type": "string"
-          },
-          "anchor": {
-            "type": "string",
-            "format": "date"
           },
           "closedAsOf": {
             "type": "string",
             "format": "date-time"
           },
-          "groupByTeam": {
+          "groupBySpace": {
             "type": "boolean"
           }
         }
@@ -26027,49 +25766,15 @@
             "items": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "title": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "code": {
-                  "type": "string"
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "open",
-                    "completed",
-                    "cancelled"
-                  ]
-                },
-                "assignedTo": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "createdAt": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "closedAt": {
-                  "type": [
-                    "string",
-                    "null"
-                  ],
-                  "format": "date-time"
-                },
-                "canEdit": {
-                  "type": "boolean"
-                },
-                "spaceId": {
-                  "type": "string",
-                  "format": "uuid"
-                },
+                "id": { "type": "string", "format": "uuid" },
+                "title": { "type": ["string", "null"] },
+                "code": { "type": "string" },
+                "status": { "type": "string", "enum": ["open", "completed", "cancelled"] },
+                "assignedTo": { "type": "string", "format": "uuid" },
+                "createdAt": { "type": "string", "format": "date-time" },
+                "closedAt": { "type": ["string", "null"], "format": "date-time" },
+                "canEdit": { "type": "boolean" },
+                "spaceId": { "type": "string", "format": "uuid" },
                 "lockVersion": {
                   "type": "string",
                   "pattern": "^[0-9]+$",
@@ -26081,26 +25786,16 @@
                 },
                 "elapsedDays": {
                   "type": "object",
-                  "additionalProperties": {
-                    "type": "integer"
-                  }
+                  "additionalProperties": { "type": "integer" }
                 }
               }
             }
           },
-          "teamCounts": {
+          "spaceCounts": {
             "type": "object",
             "additionalProperties": {
               "type": "integer"
             }
-          },
-          "interval": {
-            "type": "string",
-            "enum": [
-              "",
-              "week"
-            ],
-            "description": "The time bucket for line chart points (empty for non-line charts)."
           },
           "buckets": {
             "type": "array",
@@ -26123,22 +25818,13 @@
                   "type": "integer"
                 },
                 "breakdownLabel": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  "type": ["string", "null"]
                 },
                 "breakdownColor": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  "type": ["string", "null"]
                 },
                 "breakdownPosition": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ]
+                  "type": ["integer", "null"]
                 },
                 "totals": {
                   "type": "array",
@@ -26169,21 +25855,10 @@
             "items": {
               "type": "object",
               "properties": {
-                "week": {
-                  "type": "string",
-                  "format": "date",
-                  "description": "UTC Monday start date of the week (YYYY-MM-DD).",
-                  "example": "2026-12-07"
-                },
-                "created": {
-                  "type": "integer"
-                },
-                "completed": {
-                  "type": "integer"
-                },
-                "cancelled": {
-                  "type": "integer"
-                }
+                "week": { "type": "string", "format": "date", "description": "UTC Monday start date of the week (YYYY-MM-DD).", "example": "2026-12-07" },
+                "created": { "type": "integer" },
+                "completed": { "type": "integer" },
+                "cancelled": { "type": "integer" }
               }
             }
           },
@@ -26199,9 +25874,6 @@
           "asOf": {
             "type": "string",
             "format": "date-time"
-          },
-          "anchor": {
-            "type": "string"
           },
           "closedAsOf": {
             "type": "string",

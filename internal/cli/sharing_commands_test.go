@@ -21,8 +21,8 @@ func TestSharingCommandsSendNestedAccessAndKeepGrantUUIDs(t *testing.T) {
 	}{
 		{"case start", []string{"case", "start", "--title", "Shared work", "--access", settings}, "POST", "/v1/cases"},
 		{"case access", []string{"case", "access", "set", "case-id", "--access", settings, "--lock-version", "7", "--yes"}, "PUT", "/v1/cases/case-id/access"},
-		{"playbook create", []string{"playbook", "create", "--space", "me", "--definition", `{"title":"Shared guide","checkpoints":[]}`, "--access", settings}, "POST", "/v1/playbooks"},
-		{"playbook copy", []string{"playbook", "copy", "source-id", "--source-version-id", "version-id", "--space", "me", "--access", settings}, "POST", "/v1/playbooks/source-id/copies"},
+		{"playbook create", []string{"playbook", "create", "--space-id", "me", "--definition", `{"title":"Shared guide","checkpoints":[]}`, "--access", settings}, "POST", "/v1/playbooks"},
+		{"playbook copy", []string{"playbook", "copy", "source-id", "--source-version-id", "version-id", "--space-id", "me", "--access", settings}, "POST", "/v1/playbooks/source-id/copies"},
 		{"input access", []string{"playbook", "access", "set", "playbook-id", "--request", `{"access":{"visibility":"public","grants":{"abcdefab-cdef-4abc-8def-abcdefabcdef":"viewer"}}}`, "--yes"}, "PUT", "/v1/playbooks/playbook-id/access"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -57,7 +57,7 @@ func TestSharingCommandsSendNestedAccessAndKeepGrantUUIDs(t *testing.T) {
 			if !strings.Contains(stdout.String(), principal) {
 				t.Fatalf("output changed UUID: %s", stdout.String())
 			}
-			if tc.name == "playbook copy" && (body["sourceVersionId"] != "version-id" || body["space"] != "me") {
+			if tc.name == "playbook copy" && (body["sourceVersionId"] != "version-id" || body["spaceId"] != "me") {
 				t.Fatalf("copy body=%#v", body)
 			}
 			if tc.name == "case access" && body["expectedLockVersion"] != float64(7) {
@@ -162,7 +162,7 @@ func TestCreationSharingFlags(t *testing.T) {
 		{"playbook", "create", "--definition", `{"schemaVersion":1,"title":"Guide"}`},
 		{"playbook", "copy", "source", "--source-version-id", "version"},
 	} {
-		for _, selection := range [][]string{{"--space", "me"}, {"--space", "team:" + first}} {
+		for _, selection := range [][]string{{"--space-id", "me"}, {"--space-id", first}} {
 			t.Run(strings.Join(append(command, selection...), " "), func(t *testing.T) {
 				var body map[string]any
 				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -182,7 +182,7 @@ func TestCreationSharingFlags(t *testing.T) {
 				if _, exists := body["access"]; exists {
 					t.Fatalf("implicit access hides sharing omission: %#v", body)
 				}
-				if body["space"] != selection[1] {
+				if body["spaceId"] != selection[1] {
 					t.Fatalf("body=%#v", body)
 				}
 			})

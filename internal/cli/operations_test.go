@@ -18,9 +18,9 @@ func TestRequestJSONMatchesReviewResourceFlags(t *testing.T) {
 		name, method, path, query, body string
 		args                            []string
 	}{
-		{"memory create", "POST", "/v1/memories", "", `{"content":"note","scopeId":"scope-1"}`, []string{"memory", "create", "--request", `{"content":"note","scopeId":"scope-1"}`}},
-		{"memory update", "PATCH", "/v1/memories/memory-1", "", `{"content":"note","lockVersion":3,"scopeId":"flag-scope"}`, []string{"memory", "update", "memory-1", "--request", `{"content":"note","lockVersion":3,"scopeId":"json-scope"}`, "--scope-id", "flag-scope"}},
-		{"finding list", "GET", "/v1/findings", "pageSize=5&reviewId=review-1&scopeId=scope-1", "", []string{"finding", "list", "--request", `{"scopeId":"scope-1","reviewId":"review-1","pageSize":5}`}},
+		{"memory create", "POST", "/v1/memories", "", `{"content":"note","spaceId":"space-1"}`, []string{"memory", "create", "--request", `{"content":"note","spaceId":"space-1"}`}},
+		{"memory update", "PATCH", "/v1/memories/memory-1", "", `{"content":"note","lockVersion":3,"spaceId":"flag-space"}`, []string{"memory", "update", "memory-1", "--request", `{"content":"note","lockVersion":3,"spaceId":"json-space"}`, "--space-id", "flag-space"}},
+		{"finding list", "GET", "/v1/findings", "pageSize=5&reviewId=review-1&spaceId=space-1", "", []string{"finding", "list", "--request", `{"spaceId":"space-1","reviewId":"review-1","pageSize":5}`}},
 		{"finding review ID", "GET", "/v1/findings", "reviewId=review-1", "", []string{"finding", "list", "--review-id", "review-1"}},
 		{"finding review ID from JSON", "GET", "/v1/findings", "reviewId=review-1", "", []string{"finding", "list", "--request", `{"reviewId":"review-1"}`}},
 		{"finding flag overrides JSON", "GET", "/v1/findings", "reviewId=flag-review", "", []string{"finding", "list", "--request", `{"reviewId":"json-review"}`, "--review-id", "flag-review"}},
