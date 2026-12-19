@@ -20,10 +20,10 @@ func TestCaseReviewHistoryRequests(t *testing.T) {
 		response  string
 		resultKey string
 	}{
-		{"history page", []string{"review", "list", "--case-id", "case-1", "--page-size", "2", "--cursor", "older+/=?"}, "/v1/reviews", map[string]string{"caseId": "case-1", "pageSize": "2", "cursor": "older+/=?"}, `{"reports":[{"id":"old","summary":"Past review"}],"nextCursor":"next"}`, "reports"},
-		{"selected review", []string{"review", "get", "--review-id", "old-report"}, "/v1/reviews/old-report", nil, `{"report":{"id":"old-report","content":"Full historical review"},"historical":true}`, "historical"},
+		{"history page", []string{"review", "list", "--case-id", "case-1", "--page-size", "2", "--cursor", "older+/=?"}, "/v1/reviews", map[string]string{"caseId": "case-1", "pageSize": "2", "cursor": "older+/=?"}, `{"reviews":[{"id":"old","summary":"Past review"}],"nextCursor":"next"}`, "reviews"},
+		{"selected review", []string{"review", "get", "--review-id", "old-review"}, "/v1/reviews/old-review", nil, `{"review":{"id":"old-review","content":"Full historical review"},"historical":true}`, "historical"},
 		{"job status", []string{"review", "get", "--job-id", "job-1"}, "/v1/reviews/jobs/job-1", nil, `{"job":{"id":"job-1","status":"queued"}}`, "job"},
-		{"case detail includes latest review", []string{"case", "get", "case-1"}, "/v1/cases/case-1", map[string]string{}, `{"case":{"id":"case-1"},"report":{"id":"latest","content":"Full latest review"},"reportJob":{"id":"job","status":"complete"}}`, "report"},
+		{"case detail includes latest review", []string{"case", "get", "case-1"}, "/v1/cases/case-1", map[string]string{}, `{"case":{"id":"case-1"},"review":{"id":"latest","content":"Full latest review"},"reviewJob":{"id":"job","status":"complete"}}`, "review"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -111,7 +111,7 @@ func TestPersonalReviewRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	job, _ := result["job"].(map[string]any)
-	if job["id"] != "job-1" || job["status"] != "queued" || result["historical"] != false || result["report"] != nil {
+	if job["id"] != "job-1" || job["status"] != "queued" || result["historical"] != false || result["review"] != nil {
 		t.Fatalf("result=%s", stdout.String())
 	}
 	if calls != 1 {
@@ -124,7 +124,7 @@ func TestPersonalReviewGetRequests(t *testing.T) {
 		name, flag, id, path string
 	}{
 		{name: "latest", path: "/v1/reviews/latest"},
-		{name: "saved review", flag: "--review-id", id: "report-1", path: "/v1/reviews/report-1"},
+		{name: "saved review", flag: "--review-id", id: "review-1", path: "/v1/reviews/review-1"},
 		{name: "generation job", flag: "--job-id", id: "job-1", path: "/v1/reviews/jobs/job-1"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -144,7 +144,7 @@ func TestPersonalReviewGetRequests(t *testing.T) {
 				} else if r.URL.RawQuery != "" {
 					t.Errorf("query: %s", r.URL.RawQuery)
 				}
-				_, _ = io.WriteString(w, `{"report":{"id":"report-1","health":"unknown","summary":"Progress cannot be established from current evidence."},"job":{"id":"job-1","status":"complete"},"historical":false}`)
+				_, _ = io.WriteString(w, `{"review":{"id":"review-1","health":"unknown","summary":"Progress cannot be established from current evidence."},"job":{"id":"job-1","status":"complete"},"historical":false}`)
 			}))
 			defer server.Close()
 			t.Setenv("EPISMO_API_URL", server.URL)
@@ -164,9 +164,9 @@ func TestPersonalReviewGetRequests(t *testing.T) {
 			if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
 				t.Fatal(err)
 			}
-			report, _ := result["report"].(map[string]any)
+			review, _ := result["review"].(map[string]any)
 			job, _ := result["job"].(map[string]any)
-			if report["id"] != "report-1" || report["health"] != "unknown" || report["summary"] != "Progress cannot be established from current evidence." || report["verdict"] != nil || job["status"] != "complete" || result["historical"] != false {
+			if review["id"] != "review-1" || review["health"] != "unknown" || review["summary"] != "Progress cannot be established from current evidence." || review["verdict"] != nil || job["status"] != "complete" || result["historical"] != false {
 				t.Fatalf("result=%s", stdout.String())
 			}
 			if calls != 1 {
@@ -186,7 +186,7 @@ func TestPersonalReviewHistoryRequest(t *testing.T) {
 		if r.URL.Query().Get("personal") != "true" || r.URL.Query().Get("pageSize") != "10" || r.URL.Query().Get("cursor") != "cursor-1" {
 			t.Errorf("query: %s", r.URL.RawQuery)
 		}
-		_, _ = io.WriteString(w, `{"reports":[{"id":"report-1","summary":"Personal summary"}],"nextCursor":"cursor-2"}`)
+		_, _ = io.WriteString(w, `{"reviews":[{"id":"review-1","summary":"Personal summary"}],"nextCursor":"cursor-2"}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
@@ -201,8 +201,8 @@ func TestPersonalReviewHistoryRequest(t *testing.T) {
 	if err := json.Unmarshal(stdout.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
-	reports, _ := result["reports"].([]any)
-	if len(reports) != 1 || result["nextCursor"] != "cursor-2" {
+	reviews, _ := result["reviews"].([]any)
+	if len(reviews) != 1 || result["nextCursor"] != "cursor-2" {
 		t.Fatalf("result=%s", stdout.String())
 	}
 	if calls != 1 {
@@ -214,7 +214,7 @@ func TestPersonalReviewActRequest(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.Method != http.MethodPost || r.URL.Path != "/v1/reviews/report-1/actions" {
+		if r.Method != http.MethodPost || r.URL.Path != "/v1/reviews/review-1/actions" {
 			t.Errorf("request: %s %s", r.Method, r.URL.Path)
 		}
 		var body map[string]any
@@ -224,14 +224,14 @@ func TestPersonalReviewActRequest(t *testing.T) {
 		if body["proposalId"] != "proposal-1" || body["action"] != "create" {
 			t.Errorf("body=%v", body)
 		}
-		_, _ = io.WriteString(w, `{"report":{"id":"report-1","summary":"Personal summary"}}`)
+		_, _ = io.WriteString(w, `{"review":{"id":"review-1","summary":"Personal summary"}}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	exit := Main([]string{"review", "act", "report-1", "--proposal-id", "proposal-1", "--action", "create"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exit := Main([]string{"review", "act", "review-1", "--proposal-id", "proposal-1", "--action", "create"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
@@ -316,17 +316,17 @@ func TestReviewDeleteUsesSharedEndpoint(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	if exit := Main([]string{"review", "delete", "report-1", "--yes"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+	if exit := Main([]string{"review", "delete", "review-1", "--yes"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
-	if method != http.MethodDelete || path != "/v1/reviews/report-1" {
+	if method != http.MethodDelete || path != "/v1/reviews/review-1" {
 		t.Fatalf("request: %s %s", method, path)
 	}
 }
 
 func TestReviewListPreservesDeletedHistory(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		_, _ = io.WriteString(w, `{"reports":[{"id":"deleted-report","deletedAt":"2026-11-10T00:00:00Z","summary":"","health":""}]}`)
+		_, _ = io.WriteString(w, `{"reviews":[{"id":"deleted-review","deletedAt":"2026-11-10T00:00:00Z","summary":"","health":""}]}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
@@ -376,9 +376,9 @@ func TestReviewFeedbackRequests(t *testing.T) {
 		args               []string
 		method, path, body string
 	}{
-		{"create", []string{"review", "feedback", "create", "report-1", "--idempotency-key", "11111111-1111-4111-8111-111111111111", "--content", "Missing evidence", "--verification-id", "verification-1"}, http.MethodPost, "/v1/reviews/report-1/feedback", `{"content":"Missing evidence","idempotencyKey":"11111111-1111-4111-8111-111111111111","verificationId":"verification-1"}`},
-		{"list", []string{"review", "feedback", "list", "report-1"}, http.MethodGet, "/v1/reviews/report-1/feedback", ""},
-		{"delete", []string{"review", "feedback", "delete", "report-1", "feedback-1", "--yes"}, http.MethodDelete, "/v1/reviews/report-1/feedback/feedback-1", ""},
+		{"create", []string{"review", "feedback", "create", "review-1", "--idempotency-key", "11111111-1111-4111-8111-111111111111", "--content", "Missing evidence", "--verification-id", "verification-1"}, http.MethodPost, "/v1/reviews/review-1/feedback", `{"content":"Missing evidence","idempotencyKey":"11111111-1111-4111-8111-111111111111","verificationId":"verification-1"}`},
+		{"list", []string{"review", "feedback", "list", "review-1"}, http.MethodGet, "/v1/reviews/review-1/feedback", ""},
+		{"delete", []string{"review", "feedback", "delete", "review-1", "feedback-1", "--yes"}, http.MethodDelete, "/v1/reviews/review-1/feedback/feedback-1", ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -439,19 +439,19 @@ func TestReviewFeedbackCreateGeneratesRetryKey(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	if exit := Main([]string{"review", "feedback", "create", "report-1", "--content", "Correction"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+	if exit := Main([]string{"review", "feedback", "create", "review-1", "--content", "Correction"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if exit := Main([]string{"review", "feedback", "create", "report-1", "--id", "chosen", "--content", "Correction"}, "test", strings.NewReader(""), &stdout, &stderr); exit == 0 {
+	if exit := Main([]string{"review", "feedback", "create", "review-1", "--id", "chosen", "--content", "Correction"}, "test", strings.NewReader(""), &stdout, &stderr); exit == 0 {
 		t.Fatal("--id should not be accepted")
 	}
 }
 
 func TestMutationNetworkFailureIncludesRetryKey(t *testing.T) {
 	for _, args := range [][]string{
-		{"review", "feedback", "create", "report-1", "--content", "Correction"},
+		{"review", "feedback", "create", "review-1", "--content", "Correction"},
 		{"case", "start", "--title", "Example"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {

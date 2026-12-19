@@ -15149,7 +15149,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Get the latest report for a target",
+        "summary": "Get the latest review for a target",
         "parameters": [
           {
             "name": "workspaceId",
@@ -15510,7 +15510,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Get a report generation job by ID",
+        "summary": "Get a review generation job by ID",
         "parameters": [
           {
             "name": "jobId",
@@ -15639,7 +15639,7 @@
             }
           }
         },
-        "description": "Polling is free and returns the requested job and its saved report when available."
+        "description": "Polling is free and returns the requested job and its saved review when available."
       }
     },
     "/v1/reviews/{reviewId}": {
@@ -15648,7 +15648,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Get a report by ID",
+        "summary": "Get a review by ID",
         "parameters": [
           {
             "name": "reviewId",
@@ -15787,14 +15787,14 @@
             }
           }
         },
-        "description": "Returns the full saved report."
+        "description": "Returns the full saved review."
       },
       "delete": {
         "operationId": "deleteV1ReviewsReviewId",
         "tags": [
           "reviews"
         ],
-        "summary": "Delete a saved report",
+        "summary": "Delete a saved review",
         "parameters": [
           {
             "name": "reviewId",
@@ -16649,7 +16649,7 @@
             }
           },
           "400": {
-            "description": "Successful JSON response",
+            "description": "Invalid request",
             "content": {
               "application/json": {
                 "schema": {
@@ -16680,7 +16680,7 @@
             }
           },
           "401": {
-            "description": "Successful JSON response",
+            "description": "Unauthorized",
             "content": {
               "application/json": {
                 "schema": {
@@ -16711,7 +16711,7 @@
             }
           },
           "402": {
-            "description": "Successful JSON response",
+            "description": "Insufficient credits",
             "content": {
               "application/json": {
                 "schema": {
@@ -16742,7 +16742,38 @@
             }
           },
           "403": {
-            "description": "Successful JSON response",
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Referenced review or space not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -16773,7 +16804,7 @@
             }
           },
           "409": {
-            "description": "Successful JSON response",
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -16804,7 +16835,7 @@
             }
           },
           "413": {
-            "description": "Successful JSON response",
+            "description": "Request body too large",
             "content": {
               "application/json": {
                 "schema": {
@@ -16835,7 +16866,38 @@
             }
           },
           "415": {
-            "description": "Successful JSON response",
+            "description": "Unsupported media type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
             "content": {
               "application/json": {
                 "schema": {
@@ -16866,7 +16928,7 @@
             }
           },
           "500": {
-            "description": "Successful JSON response",
+            "description": "Internal server error",
             "content": {
               "application/json": {
                 "schema": {
@@ -16897,7 +16959,7 @@
             }
           },
           "503": {
-            "description": "Successful JSON response",
+            "description": "Service unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -18533,7 +18595,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Cancel a report generation job",
+        "summary": "Cancel a review generation job",
         "parameters": [
           {
             "name": "jobId",
@@ -18669,7 +18731,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Act on a report proposal",
+        "summary": "Act on a review proposal",
         "parameters": [
           {
             "name": "reviewId",
@@ -18815,7 +18877,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "List feedback on a saved report",
+        "summary": "List feedback on a saved review",
         "parameters": [
           {
             "name": "reviewId",
@@ -18889,7 +18951,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Leave feedback on a saved report",
+        "summary": "Leave feedback on a saved review",
         "parameters": [
           {
             "name": "reviewId",
@@ -18981,7 +19043,7 @@
         "tags": [
           "reviews"
         ],
-        "summary": "Delete your feedback on a saved report",
+        "summary": "Delete your feedback on a saved review",
         "parameters": [
           {
             "name": "reviewId",
@@ -19322,8 +19384,7 @@
           }
         },
         "required": [
-          "content",
-          "idempotencyKey"
+          "content"
         ],
         "additionalProperties": false
       },
@@ -22878,6 +22939,11 @@
                   "required": [
                     "playbook"
                   ]
+                },
+                {
+                  "required": [
+                    "field"
+                  ]
                 }
               ]
             }
@@ -22901,6 +22967,11 @@
                 {
                   "required": [
                     "playbook"
+                  ]
+                },
+                {
+                  "required": [
+                    "field"
                   ]
                 }
               ]
@@ -22926,6 +22997,11 @@
                   "required": [
                     "playbook"
                   ]
+                },
+                {
+                  "required": [
+                    "field"
+                  ]
                 }
               ]
             }
@@ -22949,6 +23025,40 @@
                 {
                   "required": [
                     "suggestion"
+                  ]
+                },
+                {
+                  "required": [
+                    "field"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "required": [
+              "field"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "task"
+                  ]
+                },
+                {
+                  "required": [
+                    "case"
+                  ]
+                },
+                {
+                  "required": [
+                    "suggestion"
+                  ]
+                },
+                {
+                  "required": [
+                    "playbook"
                   ]
                 }
               ]
@@ -23165,8 +23275,7 @@
         "required": [
           "tasks",
           "records",
-          "recordsScope",
-          "canViewReport"
+          "recordsScope"
         ],
         "properties": {
           "case": {
@@ -23205,9 +23314,6 @@
           "recordsNextCursor": {
             "type": "string"
           },
-          "canViewReport": {
-            "type": "boolean"
-          },
           "handoffGraph": {
             "$ref": "#/components/schemas/CaseHandoffGraph"
           },
@@ -23216,14 +23322,6 @@
           },
           "playbookVersion": {
             "$ref": "#/components/schemas/PlaybookVersion"
-          },
-          "report": {
-            "$ref": "#/components/schemas/Review",
-            "description": "Latest saved Case report for primary members of the Case Space. History is fetched separately."
-          },
-          "reportJob": {
-            "$ref": "#/components/schemas/ReviewJob",
-            "description": "Latest Case report generation job for primary members of the Case Space."
           },
           "sharedUsers": {
             "type": "array",
@@ -23885,7 +23983,7 @@
           "authorId": {
             "type": "string",
             "format": "uuid",
-            "description": "Author account for feedback on a saved application report."
+            "description": "Author account for feedback on a saved application review."
           },
           "verificationId": {
             "type": "string",
@@ -23913,12 +24011,33 @@
             "type": "string",
             "format": "uuid"
           },
-          "name": {
-            "type": "string"
-          },
           "accountId": {
             "type": "string",
             "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "text",
+              "date",
+              "number",
+              "money",
+              "percent"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "input",
+              "select",
+              "formula"
+            ]
+          },
+          "formula": {
+            "type": "string"
           },
           "currency": {
             "type": [
@@ -23935,24 +24054,6 @@
           "registeredOrder": {
             "type": "integer"
           },
-          "enabledSpaceIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "text",
-              "select",
-              "date",
-              "number",
-              "money",
-              "percent"
-            ]
-          },
           "options": {
             "type": "array",
             "items": {
@@ -23965,6 +24066,9 @@
                 "name": {
                   "type": "string"
                 },
+                "numberValue": {
+                  "type": "string"
+                },
                 "color": {
                   "type": [
                     "string",
@@ -23973,23 +24077,16 @@
                 },
                 "archived": {
                   "type": "boolean"
-                },
-                "numberValue": {
-                  "type": "string"
                 }
               }
             }
           },
-          "mode": {
-            "type": "string",
-            "enum": [
-              "input",
-              "select",
-              "formula"
-            ]
-          },
-          "formula": {
-            "type": "string"
+          "enabledSpaceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
