@@ -25,10 +25,20 @@ type apiClient struct {
 	anonymousIDErr  error
 }
 
-const defaultHTTPTimeout = 90 * time.Second
+const (
+	defaultHTTPTimeout    = 90 * time.Second
+	evaluationHTTPTimeout = 30 * time.Minute
+)
 
 func newAPIClient(version string) *apiClient {
-	return &apiClient{baseURL: apiURL(), version: version, http: &http.Client{Timeout: defaultHTTPTimeout}}
+	return &apiClient{baseURL: apiURL(), version: version, http: &http.Client{}}
+}
+
+func timeoutForRequest(method, path string) time.Duration {
+	if method == http.MethodPost && (path == "/v1/reviews/evaluate" || strings.HasPrefix(path, "/v1/reviews/evaluate?")) {
+		return evaluationHTTPTimeout
+	}
+	return defaultHTTPTimeout
 }
 
 // getAnonymousID returns the persisted anonymous ID, reading (and, on first
@@ -55,7 +65,9 @@ func (c *apiClient) request(method, path, token string, body any) (map[string]an
 		}
 		reader = bytes.NewReader(encoded)
 	}
-	req, err := http.NewRequestWithContext(context.Background(), method, c.baseURL+path, reader)
+	reqCtx, cancel := context.WithTimeout(context.Background(), timeoutForRequest(method, path))
+	defer cancel()
+	req, err := http.NewRequestWithContext(reqCtx, method, c.baseURL+path, reader)
 	if err != nil {
 		return nil, &Error{Code: "REQUEST_BUILD_FAILED", Message: "Failed to create the API request.", Hint: "Check EPISMO_API_URL and try again.", ExitCode: 1, Cause: err}
 	}

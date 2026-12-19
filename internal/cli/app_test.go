@@ -40,16 +40,16 @@ func TestExplicitPersonalWorkspace(t *testing.T) {
 	}{
 		{
 			name: "flag overrides saved workspace", args: []string{"--workspace", "null", "review", "list"},
-			requestURI: "/v1/reports?workspaceId=",
+			requestURI: "/v1/reviews?workspaceId=",
 		},
 		{
 			name: "flag overrides environment and request query", workspace: "acme",
 			args:       []string{"review", "list", "--request", `{"workspaceId":"other","pageSize":5}`, "-w", "null"},
-			requestURI: "/v1/reports?pageSize=5&workspaceId=",
+			requestURI: "/v1/reviews?pageSize=5&workspaceId=",
 		},
 		{
 			name: "environment override with an API token", workspace: "null", token: "test-token",
-			args: []string{"review", "get", "--personal"}, requestURI: "/v1/reports/latest?personal=true&workspaceId=",
+			args: []string{"review", "get", "--personal"}, requestURI: "/v1/reviews/latest?personal=true&workspaceId=",
 		},
 		{
 			name: "token creation sends a JSON null", args: []string{"--workspace=null", "token", "create"},
@@ -57,7 +57,7 @@ func TestExplicitPersonalWorkspace(t *testing.T) {
 		},
 		{
 			name: "omission preserves API token default", token: "test-token",
-			args: []string{"review", "list"}, requestURI: "/v1/reports",
+			args: []string{"review", "list"}, requestURI: "/v1/reviews",
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -104,8 +104,8 @@ func TestExplicitPersonalWorkspace(t *testing.T) {
 
 func TestWithWorkspaceReplacesExistingQueryParam(t *testing.T) {
 	ws := "11111111-1111-4111-8111-111111111111"
-	got := withWorkspace("/v1/reports?workspaceId=other&pageSize=5", &ws)
-	want := "/v1/reports?pageSize=5&workspaceId=" + ws
+	got := withWorkspace("/v1/reviews?workspaceId=other&pageSize=5", &ws)
+	want := "/v1/reviews?pageSize=5&workspaceId=" + ws
 	if got != want {
 		t.Fatalf("withWorkspace = %q, want %q", got, want)
 	}
@@ -248,7 +248,7 @@ func TestEveryCommandHasExpectedDryRunSupport(t *testing.T) {
 		"case start": true, "case transfer": true, "case access set": true, "case share": true, "case assign": true, "case update": true, "case handoff create": true, "case handoff": true, "case handoff remove": true, "case handoff delete": true, "case close": true, "case reopen": true, "case archive": true, "case restore": true, "case delete": true,
 		"case source link": true, "case source unlink": true, "case source refresh": true,
 		"review feedback create": true, "review feedback delete": true,
-		"review run": true, "review act": true, "review schedule set": true, "review schedule delete": true, "review watch set": true,
+		"review run": true, "review evaluate": true, "review act": true, "review schedule set": true, "review schedule delete": true, "review watch set": true,
 		"review delete": true, "review cancel": true,
 		"case task create": true, "case task update": true, "case task set status": true, "case record append": true, "case record update": true, "case record delete": true,
 		"record append": true, "record update": true, "record delete": true, "task create": true,

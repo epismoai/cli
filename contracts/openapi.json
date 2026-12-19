@@ -15143,11 +15143,11 @@
         }
       }
     },
-    "/v1/reports/latest": {
+    "/v1/reviews/latest": {
       "get": {
-        "operationId": "getLatestReport",
+        "operationId": "getLatestReview",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Get the latest report for a target",
         "parameters": [
@@ -15213,7 +15213,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/ReviewResponse"
                 }
               }
             }
@@ -15312,11 +15312,11 @@
         "description": "Specify exactly one of personal, caseId, or teamId."
       }
     },
-    "/v1/reports/jobs": {
+    "/v1/reviews/jobs": {
       "post": {
-        "operationId": "createReportJob",
+        "operationId": "createReviewJob",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Queue a review",
         "parameters": [
@@ -15405,7 +15405,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/ReviewResponse"
                 }
               }
             }
@@ -15504,11 +15504,11 @@
         "description": "Select exactly one target using personal, caseId, or teamId. The response contains the job ID."
       }
     },
-    "/v1/reports/jobs/{jobId}": {
+    "/v1/reviews/jobs/{jobId}": {
       "get": {
-        "operationId": "getReportJob",
+        "operationId": "getReviewJob",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Get a report generation job by ID",
         "parameters": [
@@ -15553,7 +15553,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/ReviewResponse"
                 }
               }
             }
@@ -15642,16 +15642,16 @@
         "description": "Polling is free and returns the requested job and its saved report when available."
       }
     },
-    "/v1/reports/{reportId}": {
+    "/v1/reviews/{reviewId}": {
       "get": {
-        "operationId": "getReport",
+        "operationId": "getReview",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Get a report by ID",
         "parameters": [
           {
-            "name": "reportId",
+            "name": "reviewId",
             "in": "path",
             "required": true,
             "schema": {
@@ -15691,7 +15691,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/ReviewResponse"
                 }
               }
             }
@@ -15790,14 +15790,14 @@
         "description": "Returns the full saved report."
       },
       "delete": {
-        "operationId": "deleteV1ReportsReportId",
+        "operationId": "deleteV1ReviewsReviewId",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Delete a saved report",
         "parameters": [
           {
-            "name": "reportId",
+            "name": "reviewId",
             "in": "path",
             "required": true,
             "schema": {
@@ -15924,11 +15924,11 @@
         }
       }
     },
-    "/v1/reports": {
+    "/v1/reviews": {
       "get": {
-        "operationId": "listReports",
+        "operationId": "listReviews",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "List saved reviews",
         "parameters": [
@@ -16002,7 +16002,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportHistoryResponse"
+                  "$ref": "#/components/schemas/ListReviewsResponse"
                 }
               }
             }
@@ -16101,11 +16101,11 @@
         "description": "Return readable review summaries newest first. Optionally filter by one target."
       }
     },
-    "/v1/reports/schedule": {
+    "/v1/reviews/schedule": {
       "get": {
         "summary": "Get a review schedule",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "parameters": [
           {
@@ -16146,7 +16146,7 @@
                   "type": "object",
                   "properties": {
                     "schedule": {
-                      "$ref": "#/components/schemas/ReportSchedule"
+                      "$ref": "#/components/schemas/ReviewSchedule"
                     }
                   }
                 }
@@ -16174,7 +16174,7 @@
             }
           }
         },
-        "operationId": "getReportSchedule",
+        "operationId": "getReviewSchedule",
         "description": "Select either your own review with personal or a team review with teamId.",
         "security": [
           {
@@ -16187,7 +16187,7 @@
       "put": {
         "summary": "Set a review schedule",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "parameters": [
           {
@@ -16279,7 +16279,7 @@
                   "type": "object",
                   "properties": {
                     "schedule": {
-                      "$ref": "#/components/schemas/ReportSchedule"
+                      "$ref": "#/components/schemas/ReviewSchedule"
                     },
                     "watching": {
                       "type": "boolean"
@@ -16310,7 +16310,7 @@
             }
           }
         },
-        "operationId": "putReportSchedule",
+        "operationId": "putReviewSchedule",
         "description": "Select either your own review with personal or a team review with teamId.",
         "security": [
           {
@@ -16323,7 +16323,7 @@
       "delete": {
         "summary": "Delete a review schedule",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "parameters": [
           {
@@ -16387,7 +16387,7 @@
             }
           }
         },
-        "operationId": "deleteReportSchedule",
+        "operationId": "deleteReviewSchedule",
         "description": "Select either your own review with personal or a team review with teamId.",
         "security": [
           {
@@ -16398,11 +16398,11 @@
         ]
       }
     },
-    "/v1/reports/watch": {
+    "/v1/reviews/watch": {
       "get": {
         "summary": "Get a review notification subscription",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "parameters": [
           {
@@ -16474,7 +16474,7 @@
             }
           }
         },
-        "operationId": "getReportWatch",
+        "operationId": "getReviewWatch",
         "description": "Select either your own review with personal or a team review with teamId.",
         "security": [
           {
@@ -16487,7 +16487,7 @@
       "put": {
         "summary": "Set a review notification subscription",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "parameters": [
           {
@@ -16579,7 +16579,7 @@
             }
           }
         },
-        "operationId": "putReportWatch",
+        "operationId": "putReviewWatch",
         "description": "Select either your own review with personal or a team review with teamId.",
         "security": [
           {
@@ -16590,29 +16590,19 @@
         ]
       }
     },
-    "/v1/reviews": {
+    "/v1/reviews/evaluate": {
       "post": {
-        "operationId": "postV1Reviews",
+        "operationId": "evaluateReview",
         "tags": [
           "reviews"
         ],
-        "summary": "Create an asynchronous review run against supplied context and an optional rubric",
-        "description": "Uses a dedicated review API key. Persists and queues an asynchronous review run and returns 202 Accepted immediately. Poll GET /v1/reviews/{runId} for status, output, verifications, and creditsConsumed. Idempotency-Key is required; reusing the same UUID, API key, and input returns the existing run, while reusing it with different input returns 409 Conflict. Request bodies must fit within 600,000 bytes.",
-        "parameters": [
-          {
-            "name": "Idempotency-Key",
-            "in": "header",
-            "required": true,
-            "description": "Required client-generated UUID. Reuse the same UUID, API key, and input on retries to replay without creating a duplicate run or charge.",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
+        "summary": "Synchronously evaluate caller-supplied context against an optional rubric",
+        "description": "Uses Epismo OAuth. Synchronously evaluates caller-supplied context read-only and returns output, verifications, and creditsConsumed directly. Never saves a review or updates memory, findings, or case state. Pass either spaceId for read-only Memory and Findings or previousReviewId for that review's verifications and feedback. Request bodies must fit within 600,000 bytes.",
         "security": [
           {
-            "ReviewApiKey": []
+            "OAuth2": [
+              "write"
+            ]
           }
         ],
         "requestBody": {
@@ -16626,54 +16616,19 @@
           }
         },
         "responses": {
-          "202": {
-            "description": "Successful JSON response",
+          "200": {
+            "description": "Completed read-only evaluation",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
                   "required": [
-                    "runId",
-                    "status",
-                    "url"
+                    "output",
+                    "verifications",
+                    "creditsConsumed"
                   ],
                   "additionalProperties": false,
                   "properties": {
-                    "runId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "Persisted execution identifier for polling, cancellation, and future feedback."
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "queued",
-                        "running",
-                        "succeeded",
-                        "failed",
-                        "cancelled"
-                      ]
-                    },
-                    "url": {
-                      "type": "string",
-                      "description": "Relative status URL for polling this review run."
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "startedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "finishedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
                     "output": {
                       "type": "object",
                       "additionalProperties": true
@@ -16687,22 +16642,6 @@
                     "creditsConsumed": {
                       "type": "integer",
                       "minimum": 0
-                    },
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        }
-                      }
                     }
                   }
                 }
@@ -16728,6 +16667,9 @@
                       "additionalProperties": false,
                       "properties": {
                         "message": {
+                          "type": "string"
+                        },
+                        "code": {
                           "type": "string"
                         }
                       }
@@ -16756,6 +16698,9 @@
                       "additionalProperties": false,
                       "properties": {
                         "message": {
+                          "type": "string"
+                        },
+                        "code": {
                           "type": "string"
                         }
                       }
@@ -16785,6 +16730,9 @@
                       "properties": {
                         "message": {
                           "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
                         }
                       }
                     }
@@ -16812,6 +16760,9 @@
                       "additionalProperties": false,
                       "properties": {
                         "message": {
+                          "type": "string"
+                        },
+                        "code": {
                           "type": "string"
                         }
                       }
@@ -16841,33 +16792,8 @@
                       "properties": {
                         "message": {
                           "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
+                        },
+                        "code": {
                           "type": "string"
                         }
                       }
@@ -16897,6 +16823,9 @@
                       "properties": {
                         "message": {
                           "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
                         }
                       }
                     }
@@ -16925,321 +16854,9 @@
                       "properties": {
                         "message": {
                           "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/reviews/{runId}": {
-      "get": {
-        "operationId": "getV1ReviewsRunId",
-        "tags": [
-          "reviews"
-        ],
-        "summary": "Get the status and result of an asynchronous review run",
-        "description": "Read-only status and result endpoint. Never triggers re-execution or additional charges. Returns 410 Gone when the retention period has expired.",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "security": [
-          {
-            "ReviewApiKey": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "runId",
-                    "status",
-                    "url"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "runId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "Persisted execution identifier for polling, cancellation, and future feedback."
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "queued",
-                        "running",
-                        "succeeded",
-                        "failed",
-                        "cancelled"
-                      ]
-                    },
-                    "url": {
-                      "type": "string",
-                      "description": "Relative status URL for polling this review run."
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "startedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "finishedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "output": {
-                      "type": "object",
-                      "additionalProperties": true
-                    },
-                    "verifications": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Verification"
-                      }
-                    },
-                    "creditsConsumed": {
-                      "type": "integer",
-                      "minimum": 0
-                    },
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
+                        },
                         "code": {
                           "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
                         }
                       }
                     }
@@ -17268,321 +16885,9 @@
                       "properties": {
                         "message": {
                           "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/reviews/{runId}/cancel": {
-      "post": {
-        "operationId": "postV1ReviewsRunIdCancel",
-        "tags": [
-          "reviews"
-        ],
-        "summary": "Request cancellation of a queued or running review run",
-        "description": "Immediately marks a queued or running run cancelled, preventing result publication and a review-generation charge. The worker stops processing on a best-effort basis. Already terminal runs are unchanged. Previously requested Playbook searches remain chargeable.",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "security": [
-          {
-            "ReviewApiKey": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "runId",
-                    "status",
-                    "url"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "runId": {
-                      "type": "string",
-                      "format": "uuid",
-                      "description": "Persisted execution identifier for polling, cancellation, and future feedback."
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "queued",
-                        "running",
-                        "succeeded",
-                        "failed",
-                        "cancelled"
-                      ]
-                    },
-                    "url": {
-                      "type": "string",
-                      "description": "Relative status URL for polling this review run."
-                    },
-                    "createdAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "startedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "finishedAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "output": {
-                      "type": "object",
-                      "additionalProperties": true
-                    },
-                    "verifications": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/components/schemas/Verification"
-                      }
-                    },
-                    "creditsConsumed": {
-                      "type": "integer",
-                      "minimum": 0
-                    },
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
+                        },
                         "code": {
                           "type": "string"
-                        },
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
                         }
                       }
                     }
@@ -17611,368 +16916,19 @@
                       "properties": {
                         "message": {
                           "type": "string"
+                        },
+                        "code": {
+                          "type": "string"
                         }
                       }
                     }
                   }
                 }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/reviews/{runId}/feedback": {
-      "post": {
-        "operationId": "postV1ReviewsRunIdFeedback",
-        "tags": [
-          "reviews"
-        ],
-        "summary": "POST /v1/reviews/{runId}/feedback",
-        "description": "Feedback belongs to a run and optionally a verification. Each author can leave one note on the review as a whole and one on each verification. Review readers can read all notes. Only the author can delete their note. Case feedback may be reflected in reports visible to that Case’s audience. Memory is managed separately under /v1/memories (scoped to the caller's Space or Review key; scope selectors cannot expand key access). Deleting feedback or review history does not delete learned memory.",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "workspaceId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "security": [
-          {
-            "ReviewApiKey": []
-          },
-          {
-            "OAuth2": [
-              "write"
-            ]
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateReviewFeedbackRequest"
               }
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "feedback"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "feedback": {
-                      "type": "object",
-                      "required": [
-                        "id",
-                        "runId",
-                        "content",
-                        "createdAt"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "id": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "runId": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "authorId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "description": "Author account for feedback on a saved application report."
-                        },
-                        "verificationId": {
-                          "type": "string",
-                          "format": "uuid"
-                        },
-                        "content": {
-                          "type": "string"
-                        },
-                        "createdAt": {
-                          "type": "string",
-                          "format": "date-time"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "get": {
-        "operationId": "getV1ReviewsRunIdFeedback",
-        "tags": [
-          "reviews"
-        ],
-        "summary": "GET /v1/reviews/{runId}/feedback",
-        "description": "Feedback belongs to a run and optionally a verification. Each author can leave one note on the review as a whole and one on each verification. Review readers can read all notes. Only the author can delete their note. Case feedback may be reflected in reports visible to that Case’s audience. Memory is managed separately under /v1/memories (scoped to the caller's Space or Review key; scope selectors cannot expand key access). Deleting feedback or review history does not delete learned memory.",
         "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "workspaceId",
             "in": "query",
@@ -17981,593 +16937,7 @@
               "type": "string"
             }
           }
-        ],
-        "security": [
-          {
-            "ReviewApiKey": []
-          },
-          {
-            "OAuth2": [
-              "read"
-            ]
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "feedbacks"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "feedbacks": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "required": [
-                          "id",
-                          "runId",
-                          "content",
-                          "createdAt"
-                        ],
-                        "additionalProperties": false,
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "runId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "authorId": {
-                            "type": "string",
-                            "format": "uuid",
-                            "description": "Author account for feedback on a saved application report."
-                          },
-                          "verificationId": {
-                            "type": "string",
-                            "format": "uuid"
-                          },
-                          "content": {
-                            "type": "string"
-                          },
-                          "createdAt": {
-                            "type": "string",
-                            "format": "date-time"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/reviews/{runId}/feedback/{feedbackId}": {
-      "delete": {
-        "operationId": "deleteV1ReviewsRunIdFeedbackFeedbackId",
-        "tags": [
-          "reviews"
-        ],
-        "summary": "DELETE /v1/reviews/{runId}/feedback/{feedbackId}",
-        "description": "Feedback belongs to a run and optionally a verification. Each author can leave one note on the review as a whole and one on each verification. Review readers can read all notes. Only the author can delete their note. Case feedback may be reflected in reports visible to that Case’s audience. Memory is managed separately under /v1/memories (scoped to the caller's Space or Review key; scope selectors cannot expand key access). Deleting feedback or review history does not delete learned memory.",
-        "parameters": [
-          {
-            "name": "runId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "feedbackId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "workspaceId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "security": [
-          {
-            "ReviewApiKey": []
-          },
-          {
-            "OAuth2": [
-              "write"
-            ]
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [],
-                  "additionalProperties": false,
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "402": {
-            "description": "Insufficient credits for a request authenticated with a CLI-issued OAuth token.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "415": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Successful JSON response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false,
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "required": [
-                        "message"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "message": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+        ]
       }
     },
     "/v1/memories": {
@@ -18577,7 +16947,7 @@
           "reviews"
         ],
         "summary": "GET /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -18594,7 +16964,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Optional target scope UUID (for OAuth: personal Space or team ID in the active workspace; for Review API keys: must match the key scope)."
+            "description": "Optional target scope UUID (personal Space or team ID in the active workspace)."
           },
           {
             "in": "query",
@@ -18624,9 +16994,6 @@
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "read"
@@ -18892,7 +17259,7 @@
           "reviews"
         ],
         "summary": "POST /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -18904,9 +17271,6 @@
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "write"
@@ -19207,7 +17571,7 @@
           "reviews"
         ],
         "summary": "PATCH /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -19228,9 +17592,6 @@
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "write"
@@ -19534,7 +17895,7 @@
           "reviews"
         ],
         "summary": "DELETE /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space, team, or Review API key (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). Both Review API keys and OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -19560,13 +17921,10 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Optional target scope UUID (for OAuth: personal Space or team ID in the active workspace; for Review API keys: must match the key scope)."
+            "description": "Optional target scope UUID (personal Space or team ID in the active workspace)."
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "write"
@@ -19810,7 +18168,7 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Optional target scope UUID (for OAuth: personal Space or team ID in the active workspace; for Review API keys: must match the key scope)."
+            "description": "Optional target scope UUID (personal Space or team ID in the active workspace)."
           },
           {
             "in": "query",
@@ -19841,9 +18199,6 @@
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "read"
@@ -19953,13 +18308,10 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Optional target scope UUID (for OAuth: personal Space or team ID in the active workspace; for Review API keys: must match the key scope)."
+            "description": "Optional target scope UUID (personal Space or team ID in the active workspace)."
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "read"
@@ -20091,13 +18443,10 @@
               "type": "string",
               "format": "uuid"
             },
-            "description": "Optional target scope UUID (for OAuth: personal Space or team ID in the active workspace; for Review API keys: must match the key scope)."
+            "description": "Optional target scope UUID (personal Space or team ID in the active workspace)."
           }
         ],
         "security": [
-          {
-            "ReviewApiKey": []
-          },
           {
             "OAuth2": [
               "write"
@@ -20178,11 +18527,11 @@
         }
       }
     },
-    "/v1/reports/jobs/{jobId}/cancel": {
+    "/v1/reviews/jobs/{jobId}/cancel": {
       "post": {
-        "operationId": "postV1ReportsJobsJobIdCancel",
+        "operationId": "postV1ReviewsJobsJobIdCancel",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Cancel a report generation job",
         "parameters": [
@@ -20216,7 +18565,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CancelReportJobResponse"
+                  "$ref": "#/components/schemas/CancelReviewJobResponse"
                 }
               }
             }
@@ -20314,16 +18663,16 @@
         }
       }
     },
-    "/v1/reports/{reportId}/actions": {
+    "/v1/reviews/{reviewId}/actions": {
       "post": {
-        "operationId": "postV1ReportsReportIdActions",
+        "operationId": "postV1ReviewsReviewIdActions",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Act on a report proposal",
         "parameters": [
           {
-            "name": "reportId",
+            "name": "reviewId",
             "in": "path",
             "required": true,
             "schema": {
@@ -20351,7 +18700,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ReportActionRequest"
+                "$ref": "#/components/schemas/ReviewActionRequest"
               }
             }
           }
@@ -20362,7 +18711,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReportResponse"
+                  "$ref": "#/components/schemas/ReviewResponse"
                 }
               }
             }
@@ -20460,16 +18809,16 @@
         }
       }
     },
-    "/v1/reports/{reportId}/feedback": {
+    "/v1/reviews/{reviewId}/feedback": {
       "get": {
-        "operationId": "listReportFeedback",
+        "operationId": "listReviewFeedback",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "List feedback on a saved report",
         "parameters": [
           {
-            "name": "reportId",
+            "name": "reviewId",
             "in": "path",
             "required": true,
             "schema": {
@@ -20507,7 +18856,7 @@
                     "feedbacks": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/ReportFeedback"
+                        "$ref": "#/components/schemas/ReviewFeedback"
                       }
                     }
                   }
@@ -20516,34 +18865,34 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "401": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "403": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "404": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "409": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "503": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           }
         }
       },
       "post": {
-        "operationId": "createReportFeedback",
+        "operationId": "createReviewFeedback",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Leave feedback on a saved report",
         "parameters": [
           {
-            "name": "reportId",
+            "name": "reviewId",
             "in": "path",
             "required": true,
             "schema": {
@@ -20589,7 +18938,7 @@
                   ],
                   "properties": {
                     "feedback": {
-                      "$ref": "#/components/schemas/ReportFeedback"
+                      "$ref": "#/components/schemas/ReviewFeedback"
                     }
                   }
                 }
@@ -20597,45 +18946,45 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "401": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "402": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "403": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "404": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "409": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "413": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "415": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "503": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           }
         }
       }
     },
-    "/v1/reports/{reportId}/feedback/{feedbackId}": {
+    "/v1/reviews/{reviewId}/feedback/{feedbackId}": {
       "delete": {
-        "operationId": "deleteReportFeedback",
+        "operationId": "deleteReviewFeedback",
         "tags": [
-          "reports"
+          "reviews"
         ],
         "summary": "Delete your feedback on a saved report",
         "parameters": [
           {
-            "name": "reportId",
+            "name": "reviewId",
             "in": "path",
             "required": true,
             "schema": {
@@ -20679,25 +19028,25 @@
             }
           },
           "400": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "401": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "402": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "403": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "404": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "409": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           },
           "503": {
-            "$ref": "#/components/responses/ReportFeedbackError"
+            "$ref": "#/components/responses/ReviewFeedbackError"
           }
         }
       }
@@ -20918,12 +19267,6 @@
   },
   "components": {
     "securitySchemes": {
-      "ReviewApiKey": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "epk_...",
-        "description": "Review-only API key created in Settings → AI."
-      },
       "OAuth2": {
         "type": "oauth2",
         "flows": {
@@ -20963,23 +19306,24 @@
       "CreateReviewFeedbackRequest": {
         "type": "object",
         "properties": {
-          "idempotencyKey": {
+          "content": {
             "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            "minLength": 1
           },
           "verificationId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           },
-          "content": {
+          "idempotencyKey": {
             "type": "string",
-            "minLength": 1
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
           }
         },
         "required": [
-          "content"
+          "content",
+          "idempotencyKey"
         ],
         "additionalProperties": false
       },
@@ -21013,17 +19357,27 @@
             "type": "string",
             "maxLength": 200
           },
-          "previousRunId": {
+          "previousReviewId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Accessible successful review run to continue. Recent authorized ancestors and their feedback are considered within the context budget; limited coverage is disclosed."
+            "description": "Optional saved review UUID whose verifications and feedback are read-only."
+          },
+          "spaceId": {
+            "type": "string",
+            "description": "Optional authorized Space UUID or me for read-only Memory and Findings. Cannot be combined with previousReviewId."
           }
         },
         "required": [
           "context"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "not": {
+          "required": [
+            "spaceId",
+            "previousReviewId"
+          ]
+        }
       },
       "RestorePlaybookRequest": {
         "type": "object",
@@ -22595,7 +20949,7 @@
           "status"
         ]
       },
-      "ReportActionRequest": {
+      "ReviewActionRequest": {
         "type": "object",
         "properties": {
           "proposalId": {
@@ -22618,64 +20972,6 @@
           }
         },
         "required": [
-          "proposalId",
-          "action"
-        ],
-        "additionalProperties": false
-      },
-      "CreateReportFeedbackRequest": {
-        "type": "object",
-        "properties": {
-          "content": {
-            "type": "string",
-            "minLength": 1
-          },
-          "verificationId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "idempotencyKey": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          }
-        },
-        "required": [
-          "content",
-          "idempotencyKey"
-        ],
-        "additionalProperties": false
-      },
-      "ActOnReportRequest": {
-        "type": "object",
-        "properties": {
-          "proposalId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "action": {
-            "type": "string",
-            "enum": [
-              "dismiss",
-              "create",
-              "reopen"
-            ]
-          },
-          "feedback": {
-            "default": "",
-            "type": "string",
-            "maxLength": 2000
-          },
-          "reviewId": {
-            "type": "string",
-            "format": "uuid",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          }
-        },
-        "required": [
-          "reviewId",
           "proposalId",
           "action"
         ],
@@ -24150,7 +22446,7 @@
         },
         "additionalProperties": false
       },
-      "ReportSchedule": {
+      "ReviewSchedule": {
         "type": "object",
         "properties": {
           "subjectType": {
@@ -24195,26 +22491,26 @@
           }
         }
       },
-      "ReportResponse": {
+      "ReviewResponse": {
         "type": "object",
         "required": [],
         "properties": {
-          "report": {
-            "$ref": "#/components/schemas/Report"
+          "review": {
+            "$ref": "#/components/schemas/Review"
           },
           "job": {
-            "$ref": "#/components/schemas/ReportJob"
+            "$ref": "#/components/schemas/ReviewJob"
           },
-          "previousReport": {
-            "$ref": "#/components/schemas/Report",
+          "previousReview": {
+            "$ref": "#/components/schemas/Review",
             "description": "The immediately preceding saved review when requested and readable."
           },
           "historical": {
             "type": "boolean",
-            "description": "True when a newer report exists for the same subject."
+            "description": "True when a newer review exists for the same subject."
           },
           "schedule": {
-            "$ref": "#/components/schemas/ReportSchedule"
+            "$ref": "#/components/schemas/ReviewSchedule"
           },
           "watching": {
             "type": "boolean",
@@ -24223,16 +22519,16 @@
         },
         "additionalProperties": false
       },
-      "ReportHistoryResponse": {
+      "ListReviewsResponse": {
         "type": "object",
         "required": [
-          "reports"
+          "reviews"
         ],
         "properties": {
-          "reports": {
+          "reviews": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ReportSummary"
+              "$ref": "#/components/schemas/ReviewSummary"
             }
           },
           "nextCursor": {
@@ -24241,7 +22537,7 @@
         },
         "additionalProperties": false
       },
-      "ReportSummary": {
+      "ReviewSummary": {
         "type": "object",
         "required": [
           "id",
@@ -24264,25 +22560,31 @@
               "healthy",
               "at_risk",
               "critical",
-              "unknown",
-              ""
+              "unknown"
             ],
-            "description": "Evidence-based work health; empty when the report was deleted."
+            "description": "Evidence-based work health."
           },
           "summary": {
             "type": "string",
             "maxLength": 280,
-            "description": "Saved summary; empty when the report was deleted."
+            "description": "Saved summary."
           },
-          "deletedAt": {
+          "subjectType": {
             "type": "string",
-            "format": "date-time",
-            "description": "Deletion time when report content has been erased."
+            "enum": [
+              "case",
+              "personal",
+              "team"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
       },
-      "Report": {
+      "Review": {
         "type": "object",
         "required": [
           "id",
@@ -24297,11 +22599,11 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Report ID; new reports share their Review execution ID."
+            "description": "Saved review UUID."
           },
           "subjectType": {
             "type": "string",
-            "description": "Report subject: case, personal or team."
+            "description": "Review subject: case, personal, or team."
           },
           "subjectId": {
             "type": "string",
@@ -24336,9 +22638,9 @@
           },
           "verifications": {
             "type": "array",
-            "description": "Condition-level verification results for Case reports; empty for Personal and Team reports. Empty does not imply a pass.",
+            "description": "Condition-level verification results across Case, Personal, and Team reviews. Empty does not imply a pass.",
             "items": {
-              "$ref": "#/components/schemas/ReportVerification"
+              "$ref": "#/components/schemas/ReviewVerification"
             }
           },
           "proposals": {
@@ -24346,6 +22648,14 @@
             "items": {
               "$ref": "#/components/schemas/Proposal"
             }
+          },
+          "playbookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -24435,7 +22745,7 @@
         },
         "additionalProperties": false
       },
-      "ReportVerification": {
+      "ReviewVerification": {
         "type": "object",
         "required": [
           "id",
@@ -24477,6 +22787,9 @@
             "items": {
               "$ref": "#/components/schemas/Evidence"
             }
+          },
+          "field": {
+            "$ref": "#/components/schemas/ReviewField"
           }
         },
         "additionalProperties": false
@@ -24538,6 +22851,9 @@
           },
           "feedback": {
             "type": "string"
+          },
+          "field": {
+            "$ref": "#/components/schemas/ReviewField"
           }
         },
         "additionalProperties": false,
@@ -24693,7 +23009,7 @@
         },
         "additionalProperties": false
       },
-      "ReportJob": {
+      "ReviewJob": {
         "type": "object",
         "required": [
           "id",
@@ -24724,14 +23040,14 @@
         },
         "additionalProperties": false
       },
-      "CancelReportJobResponse": {
+      "CancelReviewJobResponse": {
         "type": "object",
         "required": [
           "job"
         ],
         "properties": {
           "job": {
-            "$ref": "#/components/schemas/ReportJob"
+            "$ref": "#/components/schemas/ReviewJob"
           }
         },
         "additionalProperties": false
@@ -24902,11 +23218,11 @@
             "$ref": "#/components/schemas/PlaybookVersion"
           },
           "report": {
-            "$ref": "#/components/schemas/Report",
+            "$ref": "#/components/schemas/Review",
             "description": "Latest saved Case report for primary members of the Case Space. History is fetched separately."
           },
           "reportJob": {
-            "$ref": "#/components/schemas/ReportJob",
+            "$ref": "#/components/schemas/ReviewJob",
             "description": "Latest Case report generation job for primary members of the Case Space."
           },
           "sharedUsers": {
@@ -25548,11 +23864,11 @@
           }
         }
       },
-      "ReportFeedback": {
+      "ReviewFeedback": {
         "type": "object",
         "required": [
           "id",
-          "reportId",
+          "reviewId",
           "content",
           "createdAt"
         ],
@@ -25562,7 +23878,7 @@
             "type": "string",
             "format": "uuid"
           },
-          "reportId": {
+          "reviewId": {
             "type": "string",
             "format": "uuid"
           },
@@ -25633,7 +23949,8 @@
               "select",
               "date",
               "number",
-              "money"
+              "money",
+              "percent"
             ]
           },
           "options": {
@@ -25656,9 +23973,23 @@
                 },
                 "archived": {
                   "type": "boolean"
+                },
+                "numberValue": {
+                  "type": "string"
                 }
               }
             }
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "input",
+              "select",
+              "formula"
+            ]
+          },
+          "formula": {
+            "type": "string"
           }
         }
       },
@@ -25751,6 +24082,15 @@
                 "hasValue": {
                   "type": "boolean",
                   "description": "True matches cases with a value for the field; false matches cases missing a value."
+                },
+                "verification": {
+                  "type": "string",
+                  "enum": [
+                    "passed",
+                    "failed",
+                    "unknown",
+                    "unset"
+                  ]
                 }
               }
             }
@@ -25910,6 +24250,31 @@
                   "additionalProperties": {
                     "type": "integer"
                   }
+                },
+                "checks": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "passed",
+                          "failed",
+                          "unknown"
+                        ]
+                      },
+                      "reviewId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "verificationId": {
+                        "type": "string",
+                        "format": "uuid"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
                 }
               }
             }
@@ -25925,10 +24290,44 @@
             "description": "RFC 3339 reference timestamp for closedPeriod, or empty when unused."
           }
         }
+      },
+      "ReviewField": {
+        "type": "object",
+        "properties": {
+          "fieldId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "value": {
+            "type": "string"
+          },
+          "previousValue": {
+            "type": "string"
+          },
+          "verificationId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "numberValue": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "previousLabel": {
+            "type": "string"
+          },
+          "definitionHash": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       }
     },
     "responses": {
-      "ReportFeedbackError": {
+      "ReviewFeedbackError": {
         "description": "Structured API error",
         "content": {
           "application/json": {
