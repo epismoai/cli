@@ -216,22 +216,31 @@ func downloadSignedFile(httpClient *http.Client, downloadURL, saveTo string) err
 	}
 	if _, err := io.Copy(out, resp.Body); err != nil {
 		_ = out.Close()
+		_ = os.Remove(saveTo)
 		return &Error{Code: "FILE_WRITE_FAILED", Message: fmt.Sprintf("Failed to write %s: %v", saveTo, err), ExitCode: 1, Cause: err}
 	}
 	if err := out.Close(); err != nil {
+		_ = os.Remove(saveTo)
 		return &Error{Code: "FILE_WRITE_FAILED", Message: fmt.Sprintf("Failed to close %s: %v", saveTo, err), ExitCode: 1, Cause: err}
 	}
 	return nil
 }
 
-// resolveFileInputs converts --file entries (local paths or file UUIDs) into
-// payload["fileIds"], uploading local files on the fly.
+// resolveFileInputs converts --file entries into payload["fileIds"] and
+// --add-file entries into payload["addFileIds"], uploading local files on the fly.
 func resolveFileInputs(a *app, ctx executionContext, payload map[string]any) error {
-	rawFiles, exists := payload["_files"]
+	if err := resolveFileInputsInto(a, ctx, payload, "_files", "fileIds"); err != nil {
+		return err
+	}
+	return resolveFileInputsInto(a, ctx, payload, "_addFiles", "addFileIds")
+}
+
+func resolveFileInputsInto(a *app, ctx executionContext, payload map[string]any, sourceKey, targetKey string) error {
+	rawFiles, exists := payload[sourceKey]
 	if !exists {
 		return nil
 	}
-	delete(payload, "_files")
+	delete(payload, sourceKey)
 	var entries []string
 	switch v := rawFiles.(type) {
 	case []string:
@@ -247,7 +256,7 @@ func resolveFileInputs(a *app, ctx executionContext, payload map[string]any) err
 		return nil
 	}
 	var resolved []string
-	if existing, ok := payload["fileIds"].([]any); ok {
+	if existing, ok := payload[targetKey].([]any); ok {
 		for _, item := range existing {
 			if s, ok := item.(string); ok && strings.TrimSpace(s) != "" {
 				resolved = append(resolved, strings.TrimSpace(s))
@@ -275,7 +284,7 @@ func resolveFileInputs(a *app, ctx executionContext, payload map[string]any) err
 		resolved = append(resolved, fileID)
 	}
 	if len(resolved) > 0 {
-		payload["fileIds"] = resolved
+		payload[targetKey] = resolved
 	}
 	return nil
 }

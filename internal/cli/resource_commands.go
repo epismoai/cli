@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -253,7 +254,18 @@ func runRecordMutationWithFiles(method string, endpoint func(invocation) string)
 		if err := resolveFileInputs(a, ctx, payload); err != nil {
 			return nil, err
 		}
-		return a.client.request(method, withWorkspace(endpoint(inv), ctx.Workspace), ctx.Auth.AccessToken, payload)
+		result, requestErr := a.client.request(method, withWorkspace(endpoint(inv), ctx.Workspace), ctx.Auth.AccessToken, payload)
+		if requestErr != nil {
+			var failure *Error
+			if errors.As(requestErr, &failure) && failure.Retryable {
+				if failure.Details == nil {
+					failure.Details = map[string]any{}
+				}
+				failure.Details["idempotencyKey"] = payload["idempotencyKey"]
+				failure.Hint = "Retry with the same --idempotency-key."
+			}
+		}
+		return result, requestErr
 	}
 }
 
@@ -266,7 +278,7 @@ func caseRecordCommands() []*command {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/records"
 	}, requestQuery, listOptions...)
 	updateEndpoint := func(i invocation) string { return "/v1/records/" + escaped(i.positional(0)) }
-	update := apiOperation("case record update", "edit a record you created. Kind, content, structured data, and attached files may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, updateEndpoint, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), csv("--file", "_files", "comma-separated local file paths or uploaded file UUIDs (requires --replace-files)"), boolOption("--replace-files", "replaceFiles", "replace the record's attached files with --file / fileIds"))
+	update := apiOperation("case record update", "edit a record you created. Kind, content, structured data, and attached files may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, updateEndpoint, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), csv("--add-file", "_addFiles", "comma-separated local file paths or ready file UUIDs to attach"), csv("--remove-file", "removeFileIds", "comma-separated attached file UUIDs to remove from this record"))
 	update.Run = runRecordMutationWithFiles(http.MethodPatch, updateEndpoint)
 	deleteRecord := apiOperation("case record delete", "redact a record you created. The id remains as a tombstone for references", []string{"record-id"}, http.MethodDelete, func(i invocation) string {
 		return "/v1/records/" + escaped(i.positional(0))
@@ -322,7 +334,7 @@ func recordCommands() []*command {
 	list.AliasFor = "case record list"
 	list.Prepare = requireField("caseId", "Pass --case-id <case-id> or use `epismo case record list <case-id>`.")
 	updateEndpoint := func(i invocation) string { return "/v1/records/" + escaped(i.positional(0)) }
-	update := apiOperation("record update", "edit a record you created. Kind, content, structured data, and attached files may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, updateEndpoint, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), csv("--file", "_files", "comma-separated local file paths or uploaded file UUIDs (requires --replace-files)"), boolOption("--replace-files", "replaceFiles", "replace the record's attached files with --file / fileIds"))
+	update := apiOperation("record update", "edit a record you created. Kind, content, structured data, and attached files may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, updateEndpoint, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), csv("--add-file", "_addFiles", "comma-separated local file paths or ready file UUIDs to attach"), csv("--remove-file", "removeFileIds", "comma-separated attached file UUIDs to remove from this record"))
 	update.Run = runRecordMutationWithFiles(http.MethodPatch, updateEndpoint)
 	deleteRecord := apiOperation("record delete", "redact a record you created. The id remains as a tombstone for references", []string{"record-id"}, http.MethodDelete, func(i invocation) string {
 		return "/v1/records/" + escaped(i.positional(0))

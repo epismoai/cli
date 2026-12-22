@@ -20,8 +20,11 @@ func TestFileUploadDownloadDeleteAndReviewRunWithFile(t *testing.T) {
 	}
 
 	const fileID = "550e8400-e29b-41d4-a716-446655440000"
+	const oldFileID = "660e8400-e29b-41d4-a716-446655440000"
+	const recordID = "770e8400-e29b-41d4-a716-446655440000"
 	var uploadedBytes []byte
 	var gotEvalFileIDs []any
+	var gotAddFileIDs, gotRemoveFileIDs []any
 	var srvURL string
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -62,6 +65,12 @@ func TestFileUploadDownloadDeleteAndReviewRunWithFile(t *testing.T) {
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			gotEvalFileIDs, _ = body["fileIds"].([]any)
 			_ = json.NewEncoder(w).Encode(map[string]any{"output": map[string]any{"content": "ok"}, "verifications": []any{}, "creditsConsumed": 1})
+		case r.Method == http.MethodPatch && r.URL.Path == "/v1/records/"+recordID:
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			gotAddFileIDs, _ = body["addFileIds"].([]any)
+			gotRemoveFileIDs, _ = body["removeFileIds"].([]any)
+			_ = json.NewEncoder(w).Encode(map[string]any{"record": map[string]any{"id": recordID}})
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -102,5 +111,18 @@ func TestFileUploadDownloadDeleteAndReviewRunWithFile(t *testing.T) {
 	}
 	if len(gotEvalFileIDs) != 1 || gotEvalFileIDs[0] != fileID {
 		t.Fatalf("review run fileIds = %v, want [%s]", gotEvalFileIDs, fileID)
+	}
+
+	// 4. epismo record update <id> --add-file <path> --remove-file <oldId>
+	stdout.Reset()
+	stderr.Reset()
+	if code := Main([]string{"record", "update", recordID, "--add-file", pdfPath, "--remove-file", oldFileID}, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+		t.Fatalf("record update exit %d: stdout=%s stderr=%s", code, stdout.String(), stderr.String())
+	}
+	if len(gotAddFileIDs) != 1 || gotAddFileIDs[0] != fileID {
+		t.Fatalf("record update addFileIds = %v, want [%s]", gotAddFileIDs, fileID)
+	}
+	if len(gotRemoveFileIDs) != 1 || gotRemoveFileIDs[0] != oldFileID {
+		t.Fatalf("record update removeFileIds = %v, want [%s]", gotRemoveFileIDs, oldFileID)
 	}
 }
