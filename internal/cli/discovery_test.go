@@ -17,7 +17,7 @@ func TestDiscoveryFiltersReachTheAPI(t *testing.T) {
 	}{
 		{[]string{"case", "list", "--sharing-scope", "anyone", "--playbook-id", "guide", "--status", "open"}, "/v1/cases", "playbookId", "guide"},
 		{[]string{"playbook", "list", "--sharing-scope", "shared", "--assigned-to", "maintainer"}, "/v1/playbooks", "assignedTo", "maintainer"},
-		{[]string{"playbook", "search", "--query", "incident", "--sharing-scope", "shared", "--assigned-to", "maintainer"}, "/v1/playbooks", "assignedTo", "maintainer"},
+		{[]string{"playbook", "list", "--query", "incident", "--sharing-scope", "shared", "--assigned-to", "maintainer"}, "/v1/playbooks", "assignedTo", "maintainer"},
 		{[]string{"playbook", "resource", "list", "--kind", "cli", "--sharing-scope", "shared", "--assigned-to", "maintainer"}, "/v1/playbook-resources", "assignedTo", "maintainer"},
 	} {
 		t.Run(strings.Join(tc.args[:2], " "), func(t *testing.T) {

@@ -37,7 +37,6 @@ const (
 
 type command struct {
 	Path     string
-	AliasFor string
 	Summary  string
 	Examples []string
 	Args     []string
@@ -162,9 +161,6 @@ func contains(values []string, expected string) bool {
 }
 
 func printCommandHelp(w io.Writer, cmd *command) {
-	if cmd.AliasFor != "" {
-		fmt.Fprintf(w, "Preferred command: epismo %s\n\n", cmd.AliasFor)
-	}
 	fmt.Fprintf(w, "Usage: epismo %s", cmd.Path)
 	for _, argument := range cmd.Args {
 		fmt.Fprintf(w, " <%s>", argument)
@@ -209,7 +205,7 @@ func printCommandHelp(w io.Writer, cmd *command) {
 func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 	if prefix == "" {
 		fmt.Fprintln(w, "Epismo — save research, decisions, and progress; continue across people, AI agents, and conversations.")
-		fmt.Fprintln(w, "\nSave: case start (or reuse a case), then case record append. Continue: case get CASE_ID.")
+		fmt.Fprintln(w, "\nSave: case start (or reuse a case), then record append. Continue: case get CASE_ID.")
 		fmt.Fprintln(w, "A case is one ongoing effort. Keep it when switching agents. A playbook is an optional reusable method.")
 		fmt.Fprintln(w, "\nUsage: epismo <command> [options]")
 	} else {
@@ -222,10 +218,12 @@ func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 		"workspace invitation": "manage pending workspace invitations",
 		"team":                 "manage workspace teams",
 		"team member":          "manage team members",
+		"team invitation":      "manage shared team invitations",
 		"credit":               "view balance and purchase credits",
 		"token":                "manage CLI tokens for CI/CD",
 		"case":                 "save and resume research, plans, implementations, and reviews",
 		"review":               "run, read, and manage AI reviews of your work",
+		"review job":           "queue, poll, and cancel async review jobs",
 		"review feedback":      "manage feedback on saved reviews",
 		"review schedule":      "manage recurring personal and team reviews",
 		"review watch":         "manage personal and team review notifications",
@@ -236,21 +234,14 @@ func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 		"playbook alias":       "manage playbook aliases in the active namespace",
 		"case source":          "link, refresh, and unlink external evidence shared with case collaborators",
 		"task":                 "manage materialized case tasks",
-		"record":               "append, update, or redact records and browse the ACL-scoped activity feed",
+		"record":               "append, list, update, or redact case records",
+		"file":                 "upload, download, and delete multimodal files",
 		"suggestion":           "manage playbook suggestions",
+		"memory":               "manage Core Memory notes in personal or team spaces",
+		"finding":              "inspect and manage active review findings and finding graphs",
 	}
 	needle := strings.TrimSpace(prefix)
-	showAliases := needle != ""
 	for _, cmd := range commands {
-		if cmd.AliasFor == "" && strings.HasPrefix(cmd.Path, needle+" ") {
-			showAliases = false
-			break
-		}
-	}
-	for _, cmd := range commands {
-		if cmd.AliasFor != "" && !showAliases {
-			continue
-		}
 		parts := strings.Fields(cmd.Path)
 		prefixParts := strings.Fields(needle)
 		if len(parts) <= len(prefixParts) || !strings.HasPrefix(cmd.Path, needle) {

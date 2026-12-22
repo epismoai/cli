@@ -63,13 +63,10 @@ func buildCommands() []*command {
 		}, requestQuery, false, findingSpace),
 	)
 	commands = append(commands, caseHandoffCommands()...)
-	commands = append(commands, caseTaskCommands()...)
-	commands = append(commands, caseRecordCommands()...)
 	commands = append(commands, recordCommands()...)
 	commands = append(commands, taskCommands()...)
 	commands = append(commands, playbookCommands()...)
 	commands = append(commands, aliasCommands()...)
-	commands = append(commands, playbookSuggestionCommands()...)
 	commands = append(commands, suggestionCommands()...)
 	commands = append(commands, completionCommand(), doctorCommand(), examplesCommand(), docsCommand())
 	return enrichCommands(commands)
@@ -87,7 +84,7 @@ func enrichCommands(commands []*command) []*command {
 		"review job get":         {"epismo review job get JOB_ID"},
 		"review job cancel":      {"epismo review job cancel JOB_ID"},
 		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
-		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
+		"playbook list":          {"epismo playbook list --query onboarding", "epismo -w acme playbook list onboarding"},
 		"playbook create":        {`epismo playbook create --space-id me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space-id me --request @playbook.json"},
 		"case start":             {"epismo case start --space-id me --title 'Team invitation design'", "epismo case start --space-id me --version-id VERSION_ID"},
 		"case update":            {`epismo case update CASE_ID --title 'Updated title' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --lock-version 1`},
@@ -101,10 +98,10 @@ func enrichCommands(commands []*command) []*command {
 		"review feedback list":   {"epismo review feedback list REVIEW_ID"},
 		"review feedback delete": {"epismo review feedback delete REVIEW_ID FEEDBACK_UUID"},
 		"case handoff create":    {"epismo case handoff create SALES_CASE_ID --to-case-id ENGINEERING_CASE_ID", "epismo case handoff create ENGINEERING_CASE_ID --from-case-id SALES_CASE_ID"},
-		"case task set status":   {"epismo case task set status TASK_ID --status approved --lock-version LOCK_VERSION"},
-		"case record append":     {`epismo case record append CASE_ID --kind note --origin agent --content 'Goal: team invitations. Decision: reuse existing email flow. Open: expiry behavior. Next: inspect invitation code.'`, `epismo case record append CASE_ID --kind note --origin agent --content 'Assessment: shared evidence is sufficient; see the cited results.'`, "epismo case record append CASE_ID --request @record.json"},
-		"case record update":     {`epismo case record update RECORD_ID --content 'Updated decision'`},
-		"case record delete":     {"epismo case record delete RECORD_ID"},
+		"task set status":        {"epismo task set status TASK_ID --status approved --lock-version LOCK_VERSION"},
+		"record append":          {`epismo record append CASE_ID --kind note --origin agent --content 'Goal: team invitations. Decision: reuse existing email flow. Open: expiry behavior. Next: inspect invitation code.'`, `epismo record append CASE_ID --kind note --origin agent --content 'Assessment: shared evidence is sufficient; see the cited results.'`, "epismo record append CASE_ID --request @record.json"},
+		"record update":          {`epismo record update RECORD_ID --content 'Updated decision'`},
+		"record delete":          {"epismo record delete RECORD_ID"},
 		"workspace list":         {"epismo workspace list --output table", "epismo --workspace acme workspace member list"},
 	}
 	for _, command := range commands {
@@ -154,7 +151,7 @@ func completionScript(shell string) string {
 }
 
 func buildCommandWords() []string {
-	return []string{"login", "logout", "whoami", "workspace", "team", "case", "review", "playbook", "task", "suggestion", "token", "credit", "memory", "finding", "doctor", "examples", "completion", "docs", "update"}
+	return []string{"login", "logout", "whoami", "workspace", "team", "case", "record", "task", "file", "review", "playbook", "suggestion", "token", "credit", "memory", "finding", "doctor", "examples", "completion", "docs", "update"}
 }
 
 func doctorCommand() *command {
@@ -177,7 +174,7 @@ func doctorCommand() *command {
 
 func examplesCommand() *command {
 	return &command{Path: "examples", Summary: "show common Epismo workflows", Run: func(_ *app, _ invocation) (any, error) {
-		return map[string]any{"examples": []any{"epismo login", "epismo case start --space-id me --title 'Team invitation design'", "epismo case record append CASE_ID --kind note --origin agent --request @context.json", "epismo case list --assigned-to me --status open", "epismo case get CASE_ID", "epismo playbook list"}}, nil
+		return map[string]any{"examples": []any{"epismo login", "epismo case start --space-id me --title 'Team invitation design'", "epismo record append CASE_ID --kind note --origin agent --request @context.json", "epismo case list --assigned-to me --status open", "epismo case get CASE_ID", "epismo playbook list"}}, nil
 	}}
 }
 

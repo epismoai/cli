@@ -30,8 +30,8 @@ func TestCaseHandoffSupportsBothDirections(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	commands := [][]string{
-		{"case", "handoff", "source-case", "--to-case-id", "target-case"},
-		{"case", "handoff", "target-case", "--from-case-id", "source-case"},
+		{"case", "handoff", "create", "source-case", "--to-case-id", "target-case"},
+		{"case", "handoff", "create", "target-case", "--from-case-id", "source-case"},
 	}
 	for _, args := range commands {
 		var stdout, stderr bytes.Buffer
@@ -55,7 +55,7 @@ func TestCaseHandoffSupportsBothDirections(t *testing.T) {
 
 func TestCaseHandoffRejectsBothDirections(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	exit := Main([]string{"case", "handoff", "case-1", "--to-case-id", "case-2", "--from-case-id", "case-3", "--dry-run"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exit := Main([]string{"case", "handoff", "create", "case-1", "--to-case-id", "case-2", "--from-case-id", "case-3", "--dry-run"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exit != 1 || stdout.Len() != 0 || !strings.Contains(stderr.String(), `"code":"INVALID_ARGUMENT"`) {
 		t.Fatalf("exit=%d stdout=%s stderr=%s", exit, stdout.String(), stderr.String())
 	}
@@ -64,7 +64,7 @@ func TestCaseHandoffRejectsBothDirections(t *testing.T) {
 func TestCaseHandoffReverseDirectionDryRunUsesNormalizedRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	exit := Main([]string{"case", "handoff", "target-case", "--from-case-id", "source-case", "--idempotency-key", "key-1", "--dry-run"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exit := Main([]string{"case", "handoff", "create", "target-case", "--from-case-id", "source-case", "--idempotency-key", "key-1", "--dry-run"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
@@ -84,7 +84,7 @@ func TestCaseHandoffDelete(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	if exit := Main([]string{"case", "handoff", "delete", "case-1", "handoff-1"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+	if exit := Main([]string{"case", "handoff", "remove", "case-1", "handoff-1"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
 	if method != http.MethodDelete || path != "/v1/cases/case-1/handoffs/handoff-1" {
