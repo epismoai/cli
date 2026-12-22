@@ -46,13 +46,34 @@ func reviewCommands() []*command {
 		http.MethodPost, staticEndpoint("/v1/reviews/jobs"), requestBody, true, append(append([]optionSpec(nil), target...),
 			str("--instructions", "instructions", "optional supplementary review guidance"),
 			str("--playbook-id", "playbookId", "optional Playbook UUID used as the rubric"))...)
-	runReview := apiOperation("review run", "synchronously run the Review Agent over caller-supplied context without saving a review or updating memory, findings, or case state", nil,
-		http.MethodPost, staticEndpoint("/v1/reviews/run"), requestBody, false,
-		str("--instructions", "instructions", "optional review guidance"),
-		str("--rubric", "rubric", "optional natural-language rubric"),
-		str("--model", "model", "optional model selector"),
-		str("--previous-review-id", "previousReviewId", "optional saved review UUID for read-only verifications and feedback; cannot be combined with --space-id"),
-		str("--space-id", "spaceId", "authorized Space UUID or me for read-only memory and findings; cannot be combined with --previous-review-id"))
+	runReview := &command{
+		Path:    "review run",
+		Summary: "synchronously run the Review Agent over caller-supplied context or attached files without saving a review or updating memory, findings, or case state",
+		Options: []optionSpec{
+			str("--instructions", "instructions", "optional review guidance"),
+			str("--rubric", "rubric", "optional natural-language rubric"),
+			str("--model", "model", "optional model selector"),
+			str("--previous-review-id", "previousReviewId", "optional saved review UUID for read-only verifications and feedback; cannot be combined with --space-id"),
+			str("--space-id", "spaceId", "authorized Space UUID or me for read-only memory and findings; cannot be combined with --previous-review-id"),
+			csv("--file", "_files", "comma-separated local file paths or uploaded file UUIDs to inspect as multimodal evidence (Gemini models only)"),
+		},
+		Input:  &inputSpec{Help: "request JSON object, @file, or - for stdin"},
+		Safety: commandSafety{DryRun: true},
+		Run: func(a *app, inv invocation) (any, error) {
+			payload, err := inv.payload(a)
+			if err != nil {
+				return nil, err
+			}
+			ctx, err := a.context()
+			if err != nil {
+				return nil, err
+			}
+			if err := resolveFileInputs(a, ctx, payload); err != nil {
+				return nil, err
+			}
+			return a.client.request(http.MethodPost, withWorkspace("/v1/reviews/run", ctx.Workspace), ctx.Auth.AccessToken, payload)
+		},
+	}
 	actOnReview := apiOperation("review act", "act on a saved proposal after reading it in full", []string{"review-id"}, http.MethodPost, func(i invocation) string {
 		return "/v1/reviews/" + escaped(i.positional(0)) + "/actions"
 	}, requestBody, false,

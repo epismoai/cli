@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
@@ -240,17 +241,45 @@ func caseTaskDetailCommands() []*command {
 	return []*command{get, update, setStatus}
 }
 
+func runRecordMutationWithFiles(method string, endpoint func(invocation) string) func(*app, invocation) (any, error) {
+	return func(a *app, inv invocation) (any, error) {
+		payload, err := inv.payload(a)
+		if err != nil {
+			return nil, err
+		}
+		ctx, err := a.context()
+		if err != nil {
+			return nil, err
+		}
+		if err := resolveFileInputs(a, ctx, payload); err != nil {
+			return nil, err
+		}
+		result, requestErr := a.client.request(method, withWorkspace(endpoint(inv), ctx.Workspace), ctx.Auth.AccessToken, payload)
+		if requestErr != nil {
+			var failure *Error
+			if errors.As(requestErr, &failure) && failure.Retryable {
+				if failure.Details == nil {
+					failure.Details = map[string]any{}
+				}
+				failure.Details["idempotencyKey"] = payload["idempotencyKey"]
+				failure.Hint = "Retry with the same --idempotency-key."
+			}
+		}
+		return result, requestErr
+	}
+}
+
 func caseRecordCommands() []*command {
-	appendRecord := apiOperation("case record append", "save decisions, findings, feedback, or continuation context in an open case. kind is closed: note (commentary, an assessment, or a handoff), output (a durable deliverable), or agreement (a shared decision or commitment). activity is server-only. Use review job create --case-id for an on-demand Epismo AI review; it saves a review. Include goal, constraints, agreed decisions versus proposals, open questions, artifact references, and next step as relevant. Do not save secrets or raw transcripts", []string{"case-id"}, http.MethodPost, func(i invocation) string {
-		return "/v1/cases/" + escaped(i.positional(0)) + "/records"
-	}, requestBody, true, str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), requiredOption(choice("--kind", "kind", "record kind", "note", "output", "agreement")), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
+	appendEndpoint := func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) + "/records" }
+	appendRecord := apiOperation("case record append", "save decisions, findings, feedback, or continuation context in an open case. kind is closed: note (commentary, an assessment, or a handoff), output (a durable deliverable), or agreement (a shared decision or commitment). activity is server-only. Use review job create --case-id for an on-demand Epismo AI review; it saves a review. Include goal, constraints, agreed decisions versus proposals, open questions, artifact references, and next step as relevant. Do not save secrets or raw transcripts", []string{"case-id"}, http.MethodPost, appendEndpoint, requestBody, true, str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), requiredOption(choice("--kind", "kind", "record kind", "note", "output", "agreement")), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"), csv("--file", "_files", "comma-separated local file paths or uploaded file UUIDs to attach"))
+	appendRecord.Run = runRecordMutationWithFiles(http.MethodPost, appendEndpoint)
 	listOptions := append(pagingOptions(), choice("--scope", "scope", "handoff scope", "self", "ancestors", "descendants", "neighbors", "connected"), str("--task-id", "taskId", "task ID"), str("--created-by", "createdBy", "creator Account ID or me"), csv("--kinds", "kinds", "comma-separated record kinds (note, output, activity, agreement)"), csv("--origins", "origins", "comma-separated origins"), defaultOption(choice("--order", "order", "sort order", "asc", "desc"), "desc"))
 	list := publicApiOperation("case record list", "read saved decisions and progress in a case; follow pagination for additional context and distinguish current decisions from superseded proposals", []string{"case-id"}, http.MethodGet, func(i invocation) string {
 		return "/v1/cases/" + escaped(i.positional(0)) + "/records"
 	}, requestQuery, listOptions...)
-	update := apiOperation("case record update", "edit a record you created. Kind, content, and structured data may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, func(i invocation) string {
-		return "/v1/records/" + escaped(i.positional(0))
-	}, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"))
+	updateEndpoint := func(i invocation) string { return "/v1/records/" + escaped(i.positional(0)) }
+	update := apiOperation("case record update", "edit a record you created. Kind, content, structured data, and attached files may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, updateEndpoint, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), csv("--add-file", "_addFiles", "comma-separated local file paths or ready file UUIDs to attach"), csv("--remove-file", "removeFileIds", "comma-separated attached file UUIDs to remove from this record"))
+	update.Run = runRecordMutationWithFiles(http.MethodPatch, updateEndpoint)
 	deleteRecord := apiOperation("case record delete", "redact a record you created. The id remains as a tombstone for references", []string{"record-id"}, http.MethodDelete, func(i invocation) string {
 		return "/v1/records/" + escaped(i.positional(0))
 	}, requestBody, true)
@@ -289,10 +318,12 @@ func taskCommands() []*command {
 }
 
 func recordCommands() []*command {
-	appendRecord := apiOperation("record append", "append a record to a case", nil, http.MethodPost, func(i invocation) string {
+	appendEndpoint := func(i invocation) string {
 		caseID := strings.TrimSpace(i.text("caseId"))
 		return "/v1/cases/" + escaped(caseID) + "/records"
-	}, requestBody, true, str("--case-id", "caseId", "case ID"), str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), requiredOption(choice("--kind", "kind", "record kind", "note", "output", "agreement")), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"))
+	}
+	appendRecord := apiOperation("record append", "append a record to a case", nil, http.MethodPost, appendEndpoint, requestBody, true, str("--case-id", "caseId", "case ID"), str("--task-id", "taskId", "task this record belongs to"), str("--source-checkpoint-id", "sourceCheckpointId", "four-character checkpoint ID"), requiredOption(choice("--kind", "kind", "record kind", "note", "output", "agreement")), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), choice("--origin", "origin", "record origin", "user", "agent"), csv("--file", "_files", "comma-separated local file paths or uploaded file UUIDs to attach"))
+	appendRecord.Run = runRecordMutationWithFiles(http.MethodPost, appendEndpoint)
 	appendRecord.AliasFor = "case record append"
 	appendRecord.Prepare = requireField("caseId", "Pass --case-id <case-id> or use `epismo case record append <case-id>`.")
 	listOptions := append(pagingOptions(), str("--case-id", "caseId", "case ID"), choice("--scope", "scope", "handoff scope", "self", "ancestors", "descendants", "neighbors", "connected"), str("--task-id", "taskId", "task ID"), str("--created-by", "createdBy", "creator Account ID or me"), csv("--kinds", "kinds", "comma-separated record kinds (note, output, activity, agreement)"), csv("--origins", "origins", "comma-separated origins"), defaultOption(choice("--order", "order", "sort order", "asc", "desc"), "desc"))
@@ -302,9 +333,9 @@ func recordCommands() []*command {
 	}, requestQuery, listOptions...)
 	list.AliasFor = "case record list"
 	list.Prepare = requireField("caseId", "Pass --case-id <case-id> or use `epismo case record list <case-id>`.")
-	update := apiOperation("record update", "edit a record you created. Kind, content, and structured data may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, func(i invocation) string {
-		return "/v1/records/" + escaped(i.positional(0))
-	}, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"))
+	updateEndpoint := func(i invocation) string { return "/v1/records/" + escaped(i.positional(0)) }
+	update := apiOperation("record update", "edit a record you created. Kind, content, structured data, and attached files may change; task and provenance stay fixed", []string{"record-id"}, http.MethodPatch, updateEndpoint, requestBody, true, choice("--kind", "kind", "record kind", "note", "output", "agreement"), str("--content", "content", "record content"), object("--data", "data", "record data JSON object"), csv("--add-file", "_addFiles", "comma-separated local file paths or ready file UUIDs to attach"), csv("--remove-file", "removeFileIds", "comma-separated attached file UUIDs to remove from this record"))
+	update.Run = runRecordMutationWithFiles(http.MethodPatch, updateEndpoint)
 	deleteRecord := apiOperation("record delete", "redact a record you created. The id remains as a tombstone for references", []string{"record-id"}, http.MethodDelete, func(i invocation) string {
 		return "/v1/records/" + escaped(i.positional(0))
 	}, requestBody, true)

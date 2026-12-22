@@ -89,7 +89,7 @@ func TestCommandSurface(t *testing.T) {
 		case/task/create case/task/list case/task/get case/task/update case/task/set/status case/record/append case/record/list case/record/update case/record/delete
 		review/feedback/create review/feedback/list review/feedback/delete
 		review/get review/list review/run review/job/create review/job/get review/job/cancel review/act review/schedule/get review/schedule/set review/schedule/delete review/watch/get review/watch/set
-		review/delete
+		review/delete file/upload file/download file/delete
 		case/source/link case/source/unlink case/source/refresh case/source/get
 		record/append record/list record/update record/delete
 		task/create task/list task/get task/update task/set/status

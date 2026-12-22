@@ -19315,6 +19315,248 @@
           }
         }
       }
+    },
+    "/v1/files/uploads": {
+      "post": {
+        "operationId": "createFileUpload",
+        "tags": [
+          "files"
+        ],
+        "summary": "Create a signed upload URL for a temporary file",
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "filename",
+                  "mimeType",
+                  "sizeBytes"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "mimeType": {
+                    "type": "string"
+                  },
+                  "sizeBytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "file",
+                    "upload"
+                  ],
+                  "properties": {
+                    "file": {
+                      "$ref": "#/components/schemas/File"
+                    },
+                    "upload": {
+                      "$ref": "#/components/schemas/UploadTarget"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}/complete": {
+      "post": {
+        "operationId": "completeFileUpload",
+        "tags": [
+          "files"
+        ],
+        "summary": "Verify an uploaded file and mark it ready",
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "file"
+                  ],
+                  "properties": {
+                    "file": {
+                      "$ref": "#/components/schemas/File"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}/download": {
+      "get": {
+        "operationId": "getFileDownloadUrl",
+        "tags": [
+          "files"
+        ],
+        "summary": "Get a short-lived signed download URL for an authorized file",
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "file",
+                    "downloadUrl",
+                    "expiresAt"
+                  ],
+                  "properties": {
+                    "file": {
+                      "$ref": "#/components/schemas/File"
+                    },
+                    "downloadUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/v1/files/{fileId}": {
+      "delete": {
+        "operationId": "deleteFile",
+        "tags": [
+          "files"
+        ],
+        "summary": "Delete an unattached uploaded file",
+        "security": [
+          {
+            "OAuth2": [
+              "write"
+            ]
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -19378,6 +19620,83 @@
         ],
         "additionalProperties": false
       },
+      "File": {
+        "type": "object",
+        "required": [
+          "id",
+          "filename",
+          "mimeType",
+          "sizeBytes",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "mimeType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "attached"
+            ]
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "UploadTarget": {
+        "type": "object",
+        "required": [
+          "method",
+          "url",
+          "headers",
+          "expiresAt"
+        ],
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RunReviewRequest": {
         "type": "object",
         "properties": {
@@ -19387,7 +19706,16 @@
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "JSON object limited to 500000 UTF-8 bytes when serialized."
+            "description": "JSON object limited to 500000 UTF-8 bytes when serialized. Required unless at least one fileId is provided."
+          },
+          "fileIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 10,
+            "description": "Optional array of authorized file UUIDs (ready temporary uploads or readable attached Case files) to inspect as multimodal evidence. Supported with Gemini models only."
           },
           "rubric": {
             "type": "string",
@@ -19419,8 +19747,17 @@
             "description": "Optional authorized Space UUID or me for read-only Memory and Findings. Cannot be combined with previousReviewId."
           }
         },
-        "required": [
-          "context"
+        "anyOf": [
+          {
+            "required": [
+              "context"
+            ]
+          },
+          {
+            "required": [
+              "fileIds"
+            ]
+          }
         ],
         "additionalProperties": false,
         "not": {

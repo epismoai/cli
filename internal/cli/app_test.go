@@ -249,7 +249,7 @@ func TestEveryCommandHasExpectedDryRunSupport(t *testing.T) {
 		"case source link": true, "case source unlink": true, "case source refresh": true,
 		"review feedback create": true, "review feedback delete": true,
 		"review run": true, "review job create": true, "review job cancel": true, "review act": true, "review schedule set": true, "review schedule delete": true, "review watch set": true,
-		"review delete":    true,
+		"review delete": true, "file delete": true,
 		"case task create": true, "case task update": true, "case task set status": true, "case record append": true, "case record update": true, "case record delete": true,
 		"record append": true, "record update": true, "record delete": true, "task create": true,
 		"task update": true, "task set status": true,
