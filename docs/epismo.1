@@ -49,8 +49,8 @@ epismo workspace use acme
 epismo case start --space-id me --title "Customer Onboarding"
 epismo case view list
 epismo case query --view-id VIEW_ID --space-ids me,TEAM-UUID
-epismo case record append CASE_ID --kind note --content "Completed setup"
-epismo -w acme playbook search onboarding --output table
+epismo record append CASE_ID --kind note --content "Completed setup"
+epismo -w acme playbook list onboarding --output table
 .fi
 .SH SEE ALSO
 .B epismo --help

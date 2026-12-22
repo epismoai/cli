@@ -25,7 +25,7 @@ func TestWorkspaceHandleGlobalOptionResolvesBeforeRequest(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	if exit := Main([]string{"--workspace", "acme", "playbook", "search", "onboarding"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+	if exit := Main([]string{"--workspace", "acme", "playbook", "list", "onboarding"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit = %d, stderr = %s", exit, stderr.String())
 	}
 	if len(paths) != 2 || paths[1] != "/v1/playbooks?query=onboarding&workspaceId=workspace-1" {
@@ -245,15 +245,13 @@ func TestEveryCommandHasExpectedDryRunSupport(t *testing.T) {
 		"playbook draft save": true, "playbook draft discard": true, "playbook draft publish": true,
 		"playbook access set": true, "playbook transfer": true, "playbook archive": true, "playbook restore": true, "playbook assign": true, "playbook share": true,
 		"playbook alias set": true, "playbook alias delete": true,
-		"case start": true, "case transfer": true, "case access set": true, "case share": true, "case assign": true, "case update": true, "case handoff create": true, "case handoff": true, "case handoff remove": true, "case handoff delete": true, "case close": true, "case reopen": true, "case archive": true, "case restore": true, "case delete": true,
+		"case start": true, "case transfer": true, "case access set": true, "case share": true, "case assign": true, "case update": true, "case handoff create": true, "case handoff remove": true, "case close": true, "case reopen": true, "case archive": true, "case restore": true, "case delete": true,
 		"case source link": true, "case source unlink": true, "case source refresh": true,
 		"review feedback create": true, "review feedback delete": true,
 		"review run": true, "review job create": true, "review job cancel": true, "review act": true, "review schedule set": true, "review schedule delete": true, "review watch set": true,
 		"review delete": true, "file delete": true,
-		"case task create": true, "case task update": true, "case task set status": true, "case record append": true, "case record update": true, "case record delete": true,
 		"record append": true, "record update": true, "record delete": true, "task create": true,
 		"task update": true, "task set status": true,
-		"playbook suggestion create": true, "playbook suggestion update": true, "playbook suggestion resolve": true,
 		"suggestion create": true, "suggestion update": true, "suggestion resolve": true,
 	}
 	for _, cmd := range buildCommands() {
@@ -309,12 +307,12 @@ func TestCompletionAndDocs(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if exit := Main([]string{"docs", "playbook", "search"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "Usage: epismo playbook search") {
+	if exit := Main([]string{"docs", "playbook", "list"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "Usage: epismo playbook list") {
 		t.Fatalf("docs exit=%d stdout=%s stderr=%s", exit, stdout.String(), stderr.String())
 	}
 	stdout.Reset()
 	stderr.Reset()
-	if exit := Main([]string{"docs", "playbook", "search", "--help"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "Usage: epismo playbook search") {
+	if exit := Main([]string{"docs", "playbook", "list", "--help"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "Usage: epismo playbook list") {
 		t.Fatalf("docs command help exit=%d stdout=%s stderr=%s", exit, stdout.String(), stderr.String())
 	}
 	stdout.Reset()

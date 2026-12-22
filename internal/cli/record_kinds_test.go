@@ -11,8 +11,7 @@ func TestRecordWriteKinds(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	for _, args := range [][]string{
-		{"case", "record", "append", "case-1", "--content", "Assessment"},
-		{"case", "record", "update", "record-1", "--content", "Assessment"},
+		{"record", "append", "case-1", "--content", "Assessment"},
 		{"record", "append", "--case-id", "case-1", "--content", "Assessment"},
 		{"record", "update", "record-1", "--content", "Assessment"},
 	} {

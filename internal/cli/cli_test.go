@@ -85,16 +85,14 @@ func TestCommandSurface(t *testing.T) {
 		workspace/list workspace/current workspace/use workspace/clear workspace/create workspace/checkout workspace/update workspace/member/list workspace/member/upsert workspace/member/invite workspace/member/delete workspace/member/handover workspace/invitation/revoke
 		team/invite team/invitation/list team/invitation/revoke team/invitation/get team/invitation/accept team/disconnect team/list team/create team/update team/member/list team/member/add team/member/update team/member/delete
 		credit/balance credit/checkout token/create token/list token/revoke
-		case/transfer case/start case/get case/list case/query case/view/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff case/handoff/remove case/handoff/delete case/handoff/graph/get case/handoff/graph case/handoff/candidates/list case/handoff/candidate/list case/close case/reopen case/archive case/restore case/delete
-		case/task/create case/task/list case/task/get case/task/update case/task/set/status case/record/append case/record/list case/record/update case/record/delete
+		case/transfer case/start case/get case/list case/query case/view/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff/remove case/handoff/graph/get case/handoff/candidates/list case/close case/reopen case/archive case/restore case/delete
 		review/feedback/create review/feedback/list review/feedback/delete
 		review/get review/list review/run review/job/create review/job/get review/job/cancel review/act review/schedule/get review/schedule/set review/schedule/delete review/watch/get review/watch/set
 		review/delete file/upload file/download file/delete
 		case/source/link case/source/unlink case/source/refresh case/source/get
 		record/append record/list record/update record/delete
 		task/create task/list task/get task/update task/set/status
-		playbook/copy playbook/copies/list playbook/search playbook/list playbook/resource/list playbook/transfer playbook/create playbook/get playbook/version/list playbook/version/get playbook/version/archive playbook/version/publish playbook/draft/get playbook/draft/save playbook/draft/discard playbook/draft/publish playbook/access/get playbook/access/set playbook/archive playbook/restore playbook/assign playbook/share playbook/alias/set playbook/alias/list playbook/alias/delete
-		playbook/suggestion/create playbook/suggestion/get playbook/suggestion/list playbook/suggestion/update playbook/suggestion/resolve
+		playbook/copy playbook/copies/list playbook/list playbook/resource/list playbook/transfer playbook/create playbook/get playbook/version/list playbook/version/get playbook/version/archive playbook/version/publish playbook/draft/get playbook/draft/save playbook/draft/discard playbook/draft/publish playbook/access/get playbook/access/set playbook/archive playbook/restore playbook/assign playbook/share playbook/alias/set playbook/alias/list playbook/alias/delete
 		suggestion/create suggestion/get suggestion/list suggestion/update suggestion/resolve
 	`)
 	actual := make([]string, 0, len(buildCommands()))
@@ -223,7 +221,7 @@ func TestPlaybookSearchRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	exitCode := Main([]string{"playbook", "search", "--query", "pb:demo", "--category", "learning", "--page-size", "20"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exitCode := Main([]string{"playbook", "list", "--query", "pb:demo", "--category", "learning", "--page-size", "20"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exitCode != 0 {
 		t.Fatalf("exit = %d, stderr = %s", exitCode, stderr.String())
 	}
@@ -309,9 +307,9 @@ func TestChildCreateCommandsUseOwningResourcePaths(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	commands := [][]string{
-		{"case", "task", "create", "case-1", "--request", `{"kind":"work","title":"Investigate"}`},
-		{"case", "record", "append", "case-1", "--request", `{"kind":"note"}`},
-		{"playbook", "suggestion", "create", "playbook-1", "--request", `{"baseVersionId":"version-1","title":"Improve","content":"Details"}`},
+		{"task", "create", "case-1", "--request", `{"kind":"work","title":"Investigate"}`},
+		{"record", "append", "case-1", "--request", `{"kind":"note"}`},
+		{"suggestion", "create", "playbook-1", "--request", `{"baseVersionId":"version-1","title":"Improve","content":"Details"}`},
 		{"playbook", "alias", "set", "playbook-1", "release", "--owner-id", "account-1"},
 	}
 	for _, args := range commands {
@@ -393,10 +391,10 @@ func TestPersonalAndParentScopedListsSetImplicitFilters(t *testing.T) {
 		{"task", "list"},
 		{"suggestion", "list"},
 		{"suggestion", "list", "--view", "inbox"},
-		{"case", "task", "list", "case-1"},
-		{"case", "record", "list", "case-1"},
-		{"playbook", "suggestion", "list", "playbook-1"},
-		{"playbook", "suggestion", "list", "playbook-1", "--view", "inbox"},
+		{"task", "list", "--case-id", "case-1"},
+		{"record", "list", "case-1"},
+		{"suggestion", "list", "--playbook-id", "playbook-1"},
+		{"suggestion", "list", "--playbook-id", "playbook-1", "--view", "inbox"},
 	}
 	for _, args := range commands {
 		var stdout, stderr bytes.Buffer
@@ -409,10 +407,10 @@ func TestPersonalAndParentScopedListsSetImplicitFilters(t *testing.T) {
 		"/v1/tasks?assignedTo=me",
 		"/v1/suggestions?authorId=me",
 		"/v1/suggestions?view=inbox",
-		"/v1/cases/case-1/tasks",
+		"/v1/tasks?caseId=case-1",
 		"/v1/cases/case-1/records?order=desc",
-		"/v1/playbooks/playbook-1/suggestions",
-		"/v1/playbooks/playbook-1/suggestions?view=inbox",
+		"/v1/suggestions?playbookId=playbook-1",
+		"/v1/suggestions?playbookId=playbook-1&view=inbox",
 	}
 	if !reflect.DeepEqual(requestURIs, want) {
 		t.Fatalf("request URIs = %#v, want %#v", requestURIs, want)
@@ -599,7 +597,7 @@ func TestCaseRecordListPreservesOrderFromInput(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	exitCode := Main([]string{"case", "record", "list", "case-1", "--request", `{"order":"asc"}`}, "test", strings.NewReader(""), &stdout, &stderr)
+	exitCode := Main([]string{"record", "list", "case-1", "--request", `{"order":"asc"}`}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exitCode != 0 {
 		t.Fatalf("exit = %d, stderr = %s", exitCode, stderr.String())
 	}
@@ -608,7 +606,7 @@ func TestCaseRecordListPreservesOrderFromInput(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
-	exitCode = Main([]string{"case", "record", "list", "case-1"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exitCode = Main([]string{"record", "list", "case-1"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exitCode != 0 {
 		t.Fatalf("default exit = %d, stderr = %s", exitCode, stderr.String())
 	}
@@ -854,8 +852,6 @@ func TestConvenienceAliases(t *testing.T) {
 		{[]string{"record", "list", "--case-id", "case-123"}, "/v1/cases/case-123/records"},
 		{[]string{"record", "update", "record-123", "--content", "edited"}, "/v1/records/record-123"},
 		{[]string{"record", "delete", "record-123"}, "/v1/records/record-123"},
-		{[]string{"case", "record", "update", "record-123", "--content", "edited"}, "/v1/records/record-123"},
-		{[]string{"case", "record", "delete", "record-123"}, "/v1/records/record-123"},
 		{[]string{"suggestion", "create", "pb-123", "--title", "sug", "--base-version-id", "version-1", "--content", "proposal"}, "/v1/playbooks/pb-123/suggestions"},
 		{[]string{"suggestion", "create", "--playbook-id", "pb-123", "--title", "sug", "--base-version-id", "version-1", "--content", "proposal"}, "/v1/playbooks/pb-123/suggestions"},
 	}
@@ -877,8 +873,8 @@ func TestPublicCaseReadsWithoutLogin(t *testing.T) {
 		path     string
 		response string
 	}{
-		{"records", []string{"case", "record", "list", "case-1", "--scope", "self", "--cursor", "older"}, "/v1/cases/case-1/records?cursor=older&order=desc&scope=self", `{"records":[]}`},
-		{"handoffs", []string{"case", "handoff", "graph", "case-1", "--scope", "neighbors"}, "/v1/cases/case-1/handoff-graph?scope=neighbors", `{"graph":{"cases":[],"handoffs":[]}}`},
+		{"records", []string{"record", "list", "case-1", "--scope", "self", "--cursor", "older"}, "/v1/cases/case-1/records?cursor=older&order=desc&scope=self", `{"records":[]}`},
+		{"handoffs", []string{"case", "handoff", "graph", "get", "case-1", "--scope", "neighbors"}, "/v1/cases/case-1/handoff-graph?scope=neighbors", `{"graph":{"cases":[],"handoffs":[]}}`},
 		{"list", []string{"case", "list", "--playbook-id", "playbook-1"}, "/v1/cases?playbookId=playbook-1", `{"cases":[]}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -996,9 +992,8 @@ func TestTaskStatusCommandsUseExplicitResults(t *testing.T) {
 	for _, state := range []string{"open", "completed", "cancelled", "approved", "rejected"} {
 		for _, args := range [][]string{
 			{"task", "set", "status", "task-1", "--status", state, "--lock-version", "2"},
-			{"case", "task", "set", "status", "task-1", "--status", state, "--lock-version", "2"},
 			{"task", "list", "--status", state},
-			{"case", "task", "list", "case-1", "--status", state},
+			{"task", "list", "--case-id", "case-1", "--status", state},
 		} {
 			var out, errOut bytes.Buffer
 			if code := Main(args, "test", strings.NewReader(""), &out, &errOut); code != 0 {

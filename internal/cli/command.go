@@ -209,7 +209,7 @@ func printCommandHelp(w io.Writer, cmd *command) {
 func printGroupHelp(w io.Writer, prefix string, commands []*command) {
 	if prefix == "" {
 		fmt.Fprintln(w, "Epismo — save research, decisions, and progress; continue across people, AI agents, and conversations.")
-		fmt.Fprintln(w, "\nSave: case start (or reuse a case), then case record append. Continue: case get CASE_ID.")
+		fmt.Fprintln(w, "\nSave: case start (or reuse a case), then record append. Continue: case get CASE_ID.")
 		fmt.Fprintln(w, "A case is one ongoing effort. Keep it when switching agents. A playbook is an optional reusable method.")
 		fmt.Fprintln(w, "\nUsage: epismo <command> [options]")
 	} else {
