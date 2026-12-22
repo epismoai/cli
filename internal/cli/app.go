@@ -264,7 +264,7 @@ func unknownCommandError(commands []*command, args []string, prefix string) *Err
 	}
 	candidates := make([]string, 0)
 	for _, cmd := range commands {
-		if cmd.AliasFor == "" && commandDistance(entered, cmd.Path) <= 3 {
+		if commandDistance(entered, cmd.Path) <= 3 {
 			candidates = append(candidates, cmd.Path)
 		}
 	}
