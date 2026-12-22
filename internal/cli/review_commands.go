@@ -5,7 +5,8 @@ import "net/http"
 func reviewCommands() []*command {
 	remove := apiOperation("review delete", "delete a Case, Personal, or Team review by review ID; existing decisions and created work remain", []string{"review-id"}, http.MethodDelete, func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) }, requestQuery, false)
 	remove.Safety.Confirmation = true
-	cancel := apiOperation("review cancel", "cancel a queued or running Case, Personal, or Team review generation job by job ID", []string{"job-id"}, http.MethodPost, func(i invocation) string { return "/v1/reviews/jobs/" + escaped(i.positional(0)) + "/cancel" }, requestNone, false)
+	cancelJob := apiOperation("review job cancel", "cancel a queued or running Case, Personal, or Team review generation job by job ID", []string{"job-id"}, http.MethodPost, func(i invocation) string { return "/v1/reviews/jobs/" + escaped(i.positional(0)) + "/cancel" }, requestNone, false)
+	getJob := apiOperation("review job get", "poll a Case, Personal, or Team review generation job by job ID for free", []string{"job-id"}, http.MethodGet, func(i invocation) string { return "/v1/reviews/jobs/" + escaped(i.positional(0)) }, requestNone, false)
 	scheduleOptions := func() []optionSpec {
 		return []optionSpec{
 			requiredOption(csv("--weekdays", "weekdays", "comma-separated days of week (0=Sunday..6=Saturday or sun..sat, for example mon,wed,fri)")),
@@ -32,22 +33,22 @@ func reviewCommands() []*command {
 	watch := staticEndpoint("/v1/reviews/watch")
 	getReview := &command{
 		Path:    "review get",
-		Summary: "get a saved review by ID, poll a job by ID for free, or read the latest review for one target",
+		Summary: "get a saved review by ID or read the latest review for one target",
 		Options: append(append([]optionSpec(nil), target...),
-			str("--review-id", "reviewId", "saved review UUID"), str("--job-id", "jobId", "generation job UUID"),
+			str("--review-id", "reviewId", "saved review UUID"),
 			boolOption("--include-previous", "includePrevious", "also return the immediately preceding saved review, when available")),
 		Input: &inputSpec{Help: "selector JSON object, @file, or - for stdin"},
 		Run:   getSavedReview,
 	}
 	listReviews := apiOperation("review list", "list readable review summaries, optionally filtered by a target", nil,
 		http.MethodGet, staticEndpoint("/v1/reviews"), requestQuery, false, append(pagingOptions(), target...)...)
-	runReview := apiOperation("review run", "queue a review for one personal, team, or case target and return its job ID", nil,
+	createJob := apiOperation("review job create", "queue a saved review job for one personal, team, or case target and return its job ID", nil,
 		http.MethodPost, staticEndpoint("/v1/reviews/jobs"), requestBody, true, append(append([]optionSpec(nil), target...),
 			str("--instructions", "instructions", "optional supplementary review guidance"),
 			str("--playbook-id", "playbookId", "optional Playbook UUID used as the rubric"))...)
-	evaluateReview := apiOperation("review evaluate", "synchronously evaluate caller-supplied context without saving a review or updating memory, findings, or case state", nil,
-		http.MethodPost, staticEndpoint("/v1/reviews/evaluate"), requestBody, false,
-		str("--instructions", "instructions", "optional evaluation guidance"),
+	runReview := apiOperation("review run", "synchronously run the Review Agent over caller-supplied context without saving a review or updating memory, findings, or case state", nil,
+		http.MethodPost, staticEndpoint("/v1/reviews/run"), requestBody, false,
+		str("--instructions", "instructions", "optional review guidance"),
 		str("--rubric", "rubric", "optional natural-language rubric"),
 		str("--model", "model", "optional model selector"),
 		str("--previous-review-id", "previousReviewId", "optional saved review UUID for read-only verifications and feedback; cannot be combined with --space-id"),
@@ -59,7 +60,8 @@ func reviewCommands() []*command {
 		requiredOption(choice("--action", "action", "action to take", "create", "dismiss", "reopen")),
 		str("--feedback", "feedback", "optional dismissal feedback"))
 	return []*command{
-		getReview, listReviews, runReview, evaluateReview, actOnReview,
+		getReview, listReviews, runReview, actOnReview,
+		createJob, getJob, cancelJob,
 		apiOperation("review schedule get", "read a personal or team review schedule", nil, http.MethodGet, schedule, requestQuery, false, personalOrTeam...),
 		apiOperation("review schedule set", "create or update a personal or team review schedule", nil, http.MethodPut, schedule, requestBody, false, append(scheduleOptions(), personalOrTeam...)...),
 		apiOperation("review schedule delete", "delete a personal or team review schedule", nil, http.MethodDelete, schedule, requestQuery, false, personalOrTeam...),
@@ -67,7 +69,7 @@ func reviewCommands() []*command {
 		apiOperation("review watch set", "change your notification subscription for a personal or team review", nil, http.MethodPut, watch, requestBody, false, append(append([]optionSpec(nil), personalOrTeam...),
 			requiredOption(boolOption("--watching", "watching", "true to receive notifications, false to opt out")))...),
 		feedbackCreate, feedbackList, feedbackDelete,
-		remove, cancel,
+		remove,
 	}
 }
 
@@ -77,22 +79,17 @@ func getSavedReview(a *app, inv invocation) (any, error) {
 		return nil, err
 	}
 	reviewID := stringField(payload, "reviewId")
-	jobID := stringField(payload, "jobId")
 	hasTarget := payload["personal"] == true || payload["personal"] == "true" ||
 		payload["caseId"] != nil || payload["teamId"] != nil || payload["subject"] != nil
-	if (reviewID != "" && jobID != "") || ((reviewID != "" || jobID != "") && hasTarget) {
-		return nil, &Error{Code: "INVALID_INPUT", Message: "Specify exactly one of reviewId, jobId, or a review subject.", ExitCode: 1}
+	if reviewID != "" && hasTarget {
+		return nil, &Error{Code: "INVALID_INPUT", Message: "Specify either reviewId or a review subject.", ExitCode: 1}
 	}
 
 	path := "/v1/reviews/latest"
-	switch {
-	case reviewID != "":
+	if reviewID != "" {
 		path = "/v1/reviews/" + escaped(reviewID)
-	case jobID != "":
-		path = "/v1/reviews/jobs/" + escaped(jobID)
 	}
 	delete(payload, "reviewId")
-	delete(payload, "jobId")
 	ctx, err := a.context()
 	if err != nil {
 		return nil, err

@@ -76,9 +76,12 @@ func buildCommands() []*command {
 
 func enrichCommands(commands []*command) []*command {
 	examples := map[string][]string{
-		"review get":             {"epismo review get --job-id JOB_ID", "epismo review get --review-id REVIEW_ID", "epismo review get --personal"},
+		"review get":             {"epismo review get --review-id REVIEW_ID", "epismo review get --personal"},
 		"review list":            {"epismo review list", "epismo review list --case-id CASE_ID --page-size 20"},
-		"review run":             {"epismo review run --personal", "epismo review run --case-id CASE_ID", "epismo -w acme review run --team-id TEAM_ID"},
+		"review run":             {`epismo review run --request '{"context":{"note":"Check this"}}'`, `epismo review run --request @input.json --space-id me`},
+		"review job create":      {"epismo review job create --personal", "epismo review job create --case-id CASE_ID", "epismo -w acme review job create --team-id TEAM_ID"},
+		"review job get":         {"epismo review job get JOB_ID"},
+		"review job cancel":      {"epismo review job cancel JOB_ID"},
 		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},
 		"playbook search":        {"epismo playbook search --query onboarding", "epismo -w acme playbook search onboarding"},
 		"playbook create":        {`epismo playbook create --space-id me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space-id me --request @playbook.json"},
