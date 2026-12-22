@@ -173,6 +173,9 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 	operations["playbook restore"] = commandOperation{"post", "/v1/playbooks/{playbookId}/restore"}
 	operations["case archive"] = commandOperation{"post", "/v1/cases/{caseId}/archive"}
 	operations["case restore"] = commandOperation{"post", "/v1/cases/{caseId}/restore"}
+	operations["file upload"] = commandOperation{"post", "/v1/files/uploads"}
+	operations["file download"] = commandOperation{"get", "/v1/files/{fileId}/download"}
+	operations["file delete"] = commandOperation{"delete", "/v1/files/{fileId}"}
 	operations["case delete"] = commandOperation{"delete", "/v1/cases/{caseId}"}
 	operations["playbook assign"] = commandOperation{"patch", "/v1/playbooks/{playbookId}/assignee"}
 	localOrAuth := map[string]bool{

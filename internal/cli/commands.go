@@ -20,6 +20,7 @@ func buildCommands() []*command {
 	commands = append(commands, caseCommands()...)
 	commands = append(commands, caseSourceCommands()...)
 	commands = append(commands, reviewCommands()...)
+	commands = append(commands, fileCommands()...)
 	memorySpace := str("--space-id", "spaceId", "target Space UUID or \"me\" (default: \"me\")")
 	commands = append(commands,
 		apiOperation("memory list", "list Core Memory notes in your active personal Space, or in a team Space you belong to", nil, http.MethodGet, func(invocation) string {
@@ -78,7 +79,10 @@ func enrichCommands(commands []*command) []*command {
 	examples := map[string][]string{
 		"review get":             {"epismo review get --review-id REVIEW_ID", "epismo review get --personal"},
 		"review list":            {"epismo review list", "epismo review list --case-id CASE_ID --page-size 20"},
-		"review run":             {`epismo review run --request '{"context":{"note":"Check this"}}'`, `epismo review run --request @input.json --space-id me`},
+		"review run":             {`epismo review run --request '{"context":{"note":"Check this"}}'`, `epismo review run --file spec.pdf --rubric 'Verify pricing approval'`, `epismo review run --request @input.json --space-id me`},
+		"file upload":            {"epismo file upload ./spec.pdf"},
+		"file download":          {"epismo file download FILE_ID", "epismo file download FILE_ID --save-to ./spec.pdf"},
+		"file delete":            {"epismo file delete FILE_ID"},
 		"review job create":      {"epismo review job create --personal", "epismo review job create --case-id CASE_ID", "epismo -w acme review job create --team-id TEAM_ID"},
 		"review job get":         {"epismo review job get JOB_ID"},
 		"review job cancel":      {"epismo review job cancel JOB_ID"},
