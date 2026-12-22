@@ -22,7 +22,7 @@ func TestCaseReviewHistoryRequests(t *testing.T) {
 	}{
 		{"history page", []string{"review", "list", "--case-id", "case-1", "--page-size", "2", "--cursor", "older+/=?"}, "/v1/reviews", map[string]string{"caseId": "case-1", "pageSize": "2", "cursor": "older+/=?"}, `{"reviews":[{"id":"old","summary":"Past review"}],"nextCursor":"next"}`, "reviews"},
 		{"selected review", []string{"review", "get", "--review-id", "old-review"}, "/v1/reviews/old-review", nil, `{"review":{"id":"old-review","content":"Full historical review"},"historical":true}`, "historical"},
-		{"job status", []string{"review", "get", "--job-id", "job-1"}, "/v1/reviews/jobs/job-1", nil, `{"job":{"id":"job-1","status":"queued"}}`, "job"},
+		{"job status", []string{"review", "job", "get", "job-1"}, "/v1/reviews/jobs/job-1", nil, `{"job":{"id":"job-1","status":"queued"}}`, "job"},
 		{"case detail includes latest review", []string{"case", "get", "case-1"}, "/v1/cases/case-1", map[string]string{}, `{"case":{"id":"case-1"},"review":{"id":"latest","content":"Full latest review"},"reviewJob":{"id":"job","status":"complete"}}`, "review"},
 	}
 	for _, tt := range tests {
@@ -102,7 +102,7 @@ func TestPersonalReviewRequest(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	exit := Main([]string{"review", "run", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exit := Main([]string{"review", "job", "create", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
@@ -151,7 +151,9 @@ func TestPersonalReviewGetRequests(t *testing.T) {
 			t.Setenv("EPISMO_TOKEN", "test-token")
 			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 			args := []string{"review", "get"}
-			if test.flag == "" {
+			if test.flag == "--job-id" {
+				args = []string{"review", "job", "get", test.id}
+			} else if test.flag == "" {
 				args = append(args, "--personal")
 			} else {
 				args = append(args, test.flag, test.id)
@@ -242,14 +244,15 @@ func TestPersonalReviewActRequest(t *testing.T) {
 
 func TestTeamReviewRequests(t *testing.T) {
 	for _, tc := range []struct {
-		verb, method, suffix string
+		name, method, suffix string
+		cmd                  []string
 		flags                []string
 	}{
-		{"run", http.MethodPost, "/jobs", []string{"--idempotency-key", "11111111-1111-4111-8111-111111111111"}},
-		{"get", http.MethodGet, "/jobs/job-1", []string{"--job-id", "job-1"}},
-		{"list", http.MethodGet, "", []string{"--page-size", "5", "--cursor", "older"}},
+		{"job create", http.MethodPost, "/jobs", []string{"review", "job", "create"}, []string{"--idempotency-key", "11111111-1111-4111-8111-111111111111"}},
+		{"job get", http.MethodGet, "/jobs/job-1", []string{"review", "job", "get"}, []string{"job-1"}},
+		{"list", http.MethodGet, "", []string{"review", "list"}, []string{"--page-size", "5", "--cursor", "older"}},
 	} {
-		t.Run(tc.verb, func(t *testing.T) {
+		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				calls++
@@ -259,13 +262,13 @@ func TestTeamReviewRequests(t *testing.T) {
 				if r.Header.Get("Authorization") != "Bearer test-token" {
 					t.Error("missing authentication")
 				}
-				if tc.verb == "get" && r.URL.RawQuery != "" {
+				if tc.name == "job get" && r.URL.RawQuery != "" {
 					t.Errorf("query=%s", r.URL.RawQuery)
 				}
-				if tc.verb == "list" && (r.URL.Query().Get("teamId") != "team-1" || r.URL.Query().Get("pageSize") != "5" || r.URL.Query().Get("cursor") != "older") {
+				if tc.name == "list" && (r.URL.Query().Get("teamId") != "team-1" || r.URL.Query().Get("pageSize") != "5" || r.URL.Query().Get("cursor") != "older") {
 					t.Errorf("query=%s", r.URL.RawQuery)
 				}
-				if tc.verb == "run" {
+				if tc.name == "job create" {
 					var body map[string]any
 					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 						t.Fatal(err)
@@ -281,8 +284,8 @@ func TestTeamReviewRequests(t *testing.T) {
 			t.Setenv("EPISMO_API_URL", server.URL)
 			t.Setenv("EPISMO_TOKEN", "test-token")
 			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
-			args := []string{"review", tc.verb}
-			if tc.verb != "get" {
+			args := append([]string(nil), tc.cmd...)
+			if tc.name != "job get" {
 				args = append(args, "--team-id", "team-1")
 			}
 			args = append(args, tc.flags...)
@@ -342,9 +345,9 @@ func TestReviewListPreservesDeletedHistory(t *testing.T) {
 
 func TestReviewGenerationInstructionsAndPlaybook(t *testing.T) {
 	for _, args := range [][]string{
-		{"review", "run", "--case-id", "case-1"},
-		{"review", "run", "--personal"},
-		{"review", "run", "--team-id", "team-1"},
+		{"review", "job", "create", "--case-id", "case-1"},
+		{"review", "job", "create", "--personal"},
+		{"review", "job", "create", "--team-id", "team-1"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			var body map[string]any
@@ -499,7 +502,7 @@ func TestReviewCancelRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	if exit := Main([]string{"review", "cancel", "job-1"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+	if exit := Main([]string{"review", "job", "cancel", "job-1"}, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
 		t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
 	}
 	if method != http.MethodPost || path != "/v1/reviews/jobs/job-1/cancel" {
@@ -596,7 +599,7 @@ func TestUnifiedReviewRequests(t *testing.T) {
 		args                      []string
 		body                      map[string]any
 	}{
-		{"poll", http.MethodGet, "/v1/reviews/jobs/job-1", "", []string{"get", "--job-id", "job-1"}, nil},
+		{"poll", http.MethodGet, "/v1/reviews/jobs/job-1", "", []string{"job", "get", "job-1"}, nil},
 		{"saved", http.MethodGet, "/v1/reviews/review-1", "", []string{"get", "--review-id", "review-1"}, nil},
 		{"saved from JSON", http.MethodGet, "/v1/reviews/review-1", "", []string{"get", "--request", `{"reviewId":"review-1"}`}, nil},
 		{"personal latest", http.MethodGet, "/v1/reviews/latest", "personal=true", []string{"get", "--personal"}, nil},
@@ -604,7 +607,7 @@ func TestUnifiedReviewRequests(t *testing.T) {
 		{"latest with previous", http.MethodGet, "/v1/reviews/latest", "includePrevious=true&personal=true", []string{"get", "--personal", "--include-previous"}, nil},
 		{"all history", http.MethodGet, "/v1/reviews", "", []string{"list"}, nil},
 		{"case history", http.MethodGet, "/v1/reviews", "caseId=case-1&pageSize=20", []string{"list", "--case-id", "case-1", "--page-size", "20"}, nil},
-		{"personal generation", http.MethodPost, "/v1/reviews/jobs", "", []string{"run", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"personal": true, "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},
+		{"personal generation", http.MethodPost, "/v1/reviews/jobs", "", []string{"job", "create", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"personal": true, "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},
 		{"case proposal", http.MethodPost, "/v1/reviews/review-1/actions", "", []string{"act", "review-1", "--proposal-id", "proposal-1", "--action", "reopen"}, map[string]any{"proposalId": "proposal-1", "action": "reopen"}},
 		{"team schedule", http.MethodGet, "/v1/reviews/schedule", "teamId=team-1", []string{"schedule", "get", "--team-id", "team-1"}, nil},
 		{"personal schedule delete", http.MethodDelete, "/v1/reviews/schedule", "personal=true", []string{"schedule", "delete", "--personal"}, nil},
@@ -637,10 +640,10 @@ func TestUnifiedReviewRequests(t *testing.T) {
 	}
 }
 
-func TestEvaluateReviewSpace(t *testing.T) {
+func TestRunReviewSpace(t *testing.T) {
 	var body map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/reviews/evaluate" || r.Method != http.MethodPost {
+		if r.URL.Path != "/v1/reviews/run" || r.Method != http.MethodPost {
 			t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 		}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -653,7 +656,7 @@ func TestEvaluateReviewSpace(t *testing.T) {
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	code := Main([]string{"review", "evaluate", "--request", `{"context":{}}`, "--space-id", "me"}, "test", strings.NewReader(""), &stdout, &stderr)
+	code := Main([]string{"review", "run", "--request", `{"context":{}}`, "--space-id", "me"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%s", code, stderr.String())
 	}
@@ -661,6 +664,6 @@ func TestEvaluateReviewSpace(t *testing.T) {
 		t.Fatalf("body=%v", body)
 	}
 	if _, hasIdem := body["idempotencyKey"]; hasIdem {
-		t.Fatalf("unexpected idempotencyKey in evaluate body=%v", body)
+		t.Fatalf("unexpected idempotencyKey in run body=%v", body)
 	}
 }

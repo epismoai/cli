@@ -35,7 +35,7 @@ func newAPIClient(version string) *apiClient {
 }
 
 func timeoutForRequest(method, path string) time.Duration {
-	if method == http.MethodPost && (path == "/v1/reviews/evaluate" || strings.HasPrefix(path, "/v1/reviews/evaluate?")) {
+	if method == http.MethodPost && (path == "/v1/reviews/run" || strings.HasPrefix(path, "/v1/reviews/run?")) {
 		return evaluationHTTPTimeout
 	}
 	return defaultHTTPTimeout

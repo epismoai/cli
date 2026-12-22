@@ -53,7 +53,7 @@ Append `--help` to any command for its arguments and options.
 
 - [CLI guide](https://epismo.ai/en/docs/cli): setup and everyday workflows.
 - [Command reference](https://epismo.ai/en/docs/cli/reference): available commands and global options.
-- [Cases guide](https://epismo.ai/en/docs/cli/cases): records, tasks, handoffs, reviews, and sharing. Start a personal review with `epismo review run --personal` and poll with `epismo review get --job-id JOB_ID`.
+- [Cases guide](https://epismo.ai/en/docs/cli/cases): records, tasks, handoffs, reviews, and sharing. Start a personal review with `epismo review job create --personal` and poll with `epismo review job get JOB_ID`.
 
 Use `epismo review get --review-id REVIEW_ID --include-previous` to compare a saved review with the preceding review, when available. Use `epismo finding graph get` to see nodes, edges, and their supporting finding IDs, and `epismo finding list` for finding details.
 

@@ -15528,16 +15528,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "name": "includePrevious",
-            "in": "query",
-            "required": false,
-            "description": "Include the immediately preceding saved review for the same subject when available.",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
           }
         ],
         "security": [
@@ -16590,14 +16580,14 @@
         ]
       }
     },
-    "/v1/reviews/evaluate": {
+    "/v1/reviews/run": {
       "post": {
-        "operationId": "evaluateReview",
+        "operationId": "runReview",
         "tags": [
           "reviews"
         ],
-        "summary": "Synchronously evaluate caller-supplied context against an optional rubric",
-        "description": "Uses Epismo OAuth. Synchronously evaluates caller-supplied context read-only and returns output, verifications, and creditsConsumed directly. Never saves a review or updates memory, findings, or case state. Pass either spaceId for read-only Memory and Findings or previousReviewId for that review's verifications and feedback. Request bodies must fit within 600,000 bytes.",
+        "summary": "Synchronously run the Review Agent over caller-supplied context",
+        "description": "Uses Epismo OAuth. Synchronously runs the Review Agent over caller-supplied context read-only and returns output, verifications, and creditsConsumed directly. Never saves a review or updates memory, findings, or case state. Pass either spaceId for read-only Memory and Findings or previousReviewId for that review's verifications and feedback. Request bodies must fit within 600,000 bytes.",
         "security": [
           {
             "OAuth2": [
