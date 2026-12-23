@@ -16587,7 +16587,7 @@
           "reviews"
         ],
         "summary": "Synchronously run the Review Agent over caller-supplied context",
-        "description": "Uses Epismo OAuth. Synchronously runs the Review Agent over caller-supplied context read-only and returns output, verifications, and creditsConsumed directly. Never saves a review or updates memory, findings, or case state. Pass either spaceId for read-only Memory and Findings or previousReviewId for that review's verifications and feedback. Request bodies must fit within 600,000 bytes.",
+        "description": "Uses Epismo OAuth. Synchronously runs the Review Agent over caller-supplied context read-only and returns output, verifications, and creditsConsumed directly. Never saves a review or updates memory, findings, or case state. Optionally supply spaceId for read-only Memory, Findings, and Playbook search, and/or playbookId to apply a Playbook as evaluation criteria. Request bodies must fit within 600,000 bytes.",
         "security": [
           {
             "OAuth2": [
@@ -19736,15 +19736,15 @@
             "type": "string",
             "maxLength": 200
           },
-          "previousReviewId": {
+          "playbookId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
-            "description": "Optional saved review UUID whose verifications and feedback are read-only."
+            "description": "Optional authorized Playbook UUID whose latest version supplies evaluation criteria (rubric) for this run."
           },
           "spaceId": {
             "type": "string",
-            "description": "Optional authorized Space UUID or me for read-only Memory and Findings. Cannot be combined with previousReviewId."
+            "description": "Optional authorized Space UUID or me for read-only Memory, Findings, and Playbook search."
           }
         },
         "anyOf": [
@@ -19759,13 +19759,7 @@
             ]
           }
         ],
-        "additionalProperties": false,
-        "not": {
-          "required": [
-            "spaceId",
-            "previousReviewId"
-          ]
-        }
+        "additionalProperties": false
       },
       "RestorePlaybookRequest": {
         "type": "object",
@@ -23087,6 +23081,31 @@
         },
         "additionalProperties": false
       },
+      "VerificationDependency": {
+        "type": "object",
+        "required": [
+          "rule",
+          "childIds"
+        ],
+        "properties": {
+          "rule": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ]
+          },
+          "childIds": {
+            "type": "array",
+            "description": "Condition IDs within the same review.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "Verification": {
         "type": "object",
         "required": [
@@ -23114,6 +23133,18 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "unknown"
+            ]
+          },
+          "dependency": {
+            "$ref": "#/components/schemas/VerificationDependency"
+          },
+          "previousStatus": {
+            "type": "string",
+            "description": "Previous verdict when a retained condition changed.",
             "enum": [
               "passed",
               "failed",
@@ -23160,6 +23191,18 @@
           },
           "status": {
             "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "unknown"
+            ]
+          },
+          "dependency": {
+            "$ref": "#/components/schemas/VerificationDependency"
+          },
+          "previousStatus": {
+            "type": "string",
+            "description": "Previous verdict when a retained condition changed.",
             "enum": [
               "passed",
               "failed",

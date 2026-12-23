@@ -640,7 +640,7 @@ func TestUnifiedReviewRequests(t *testing.T) {
 	}
 }
 
-func TestRunReviewSpace(t *testing.T) {
+func TestRunReviewSpaceAndPlaybook(t *testing.T) {
 	var body map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/reviews/run" || r.Method != http.MethodPost {
@@ -649,21 +649,25 @@ func TestRunReviewSpace(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Error(err)
 		}
-		_, _ = io.WriteString(w, `{"output":{"content":"ok"},"verifications":[],"creditsConsumed":1}`)
+		_, _ = io.WriteString(w, `{"output":{"content":"ok"},"verifications":[{"id":"11111111-1111-4111-8111-111111111111","condition":"Ready","origin":"stated","status":"passed","summary":"Done","evidence":[],"dependency":{"rule":"all","childIds":["22222222-2222-4222-8222-222222222222"]},"previousStatus":"unknown"}],"creditsConsumed":1}`)
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+	playbookID := "33333333-3333-4333-8333-333333333333"
 	var stdout, stderr bytes.Buffer
-	code := Main([]string{"review", "run", "--request", `{"context":{}}`, "--space-id", "me"}, "test", strings.NewReader(""), &stdout, &stderr)
+	code := Main([]string{"review", "run", "--request", `{"context":{}}`, "--space-id", "me", "--playbook-id", playbookID}, "test", strings.NewReader(""), &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("exit=%d stderr=%s", code, stderr.String())
 	}
-	if body["spaceId"] != "me" {
+	if body["spaceId"] != "me" || body["playbookId"] != playbookID {
 		t.Fatalf("body=%v", body)
 	}
 	if _, hasIdem := body["idempotencyKey"]; hasIdem {
 		t.Fatalf("unexpected idempotencyKey in run body=%v", body)
+	}
+	if !strings.Contains(stdout.String(), `"dependency"`) || !strings.Contains(stdout.String(), `"previousStatus"`) {
+		t.Fatalf("expected dependency and previousStatus in stdout=%s", stdout.String())
 	}
 }

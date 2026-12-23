@@ -76,7 +76,7 @@ func enrichCommands(commands []*command) []*command {
 	examples := map[string][]string{
 		"review get":             {"epismo review get --review-id REVIEW_ID", "epismo review get --personal"},
 		"review list":            {"epismo review list", "epismo review list --case-id CASE_ID --page-size 20"},
-		"review run":             {`epismo review run --request '{"context":{"note":"Check this"}}'`, `epismo review run --file spec.pdf --rubric 'Verify pricing approval'`, `epismo review run --request @input.json --space-id me`},
+		"review run":             {`epismo review run --request '{"context":{"note":"Check this"}}'`, `epismo review run --file spec.pdf --playbook-id PLAYBOOK_ID`, `epismo review run --request @input.json --space-id me`},
 		"file upload":            {"epismo file upload ./spec.pdf"},
 		"file download":          {"epismo file download FILE_ID", "epismo file download FILE_ID --save-to ./spec.pdf"},
 		"file delete":            {"epismo file delete FILE_ID"},
