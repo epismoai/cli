@@ -88,7 +88,7 @@ func enrichCommands(commands []*command) []*command {
 		"playbook create":        {`epismo playbook create --space-id me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space-id me --request @playbook.json"},
 		"case start":             {"epismo case start --space-id me --title 'Team invitation design'", "epismo case start --space-id me --version-id VERSION_ID"},
 		"case update":            {`epismo case update CASE_ID --title 'Updated title' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --lock-version 1`},
-		"case list":              {"epismo case list --assigned-to me --status open"},
+		"case list":              {"epismo case list --assigned-to me --status open", "epismo case list --query 'release rollback'"},
 		"case get":               {"epismo case get CASE_ID"},
 		"case source link":       {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://discord.com/channels/123456789012345678/234567890123456789/345678901234567890"},
 		"case source unlink":     {"epismo case source unlink CASE_ID SOURCE_ID"},

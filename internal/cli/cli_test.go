@@ -180,7 +180,7 @@ func TestPlaybookGetByAliasUsesOneRequest(t *testing.T) {
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.Method != http.MethodGet || r.URL.Path != "/v1/playbooks/pb:owner/example" {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/playbooks/@owner/example" {
 			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 			w.WriteHeader(http.StatusNotFound)
 			return
@@ -189,10 +189,10 @@ func TestPlaybookGetByAliasUsesOneRequest(t *testing.T) {
 	}))
 	defer server.Close()
 	t.Setenv("EPISMO_API_URL", server.URL)
-	t.Setenv("EPISMO_TOKEN", "test-token")
+	t.Setenv("EPISMO_TOKEN", "")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 	var stdout, stderr bytes.Buffer
-	if code := Main([]string{"playbook", "get", "pb:owner/example"}, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
+	if code := Main([]string{"playbook", "get", "@owner/example"}, "test", strings.NewReader(""), &stdout, &stderr); code != 0 {
 		t.Fatalf("exit = %d, stderr = %s", code, stderr.String())
 	}
 	if calls != 1 {
@@ -221,11 +221,11 @@ func TestPlaybookSearchRequest(t *testing.T) {
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 
 	var stdout, stderr bytes.Buffer
-	exitCode := Main([]string{"playbook", "list", "--query", "pb:demo", "--category", "learning", "--page-size", "20"}, "test", strings.NewReader(""), &stdout, &stderr)
+	exitCode := Main([]string{"playbook", "list", "--query", "@acme/demo", "--category", "learning", "--page-size", "20"}, "test", strings.NewReader(""), &stdout, &stderr)
 	if exitCode != 0 {
 		t.Fatalf("exit = %d, stderr = %s", exitCode, stderr.String())
 	}
-	if requestPath != "/v1/playbooks?category=learning&pageSize=20&query=pb%3Ademo" {
+	if requestPath != "/v1/playbooks?category=learning&pageSize=20&query=%40acme%2Fdemo" {
 		t.Fatalf("request path = %q", requestPath)
 	}
 	if !strings.Contains(stdout.String(), `"createdAt"`) || !strings.Contains(stdout.String(), `"accountId"`) || strings.Contains(stdout.String(), `"created_at"`) || strings.Contains(stdout.String(), `"account_id"`) {
@@ -233,6 +233,29 @@ func TestPlaybookSearchRequest(t *testing.T) {
 	}
 	if !strings.Contains(stdout.String(), `"resourceBacklinks"`) || !strings.Contains(stdout.String(), `"stepIndex"`) || !strings.Contains(stdout.String(), `"resourcePosition"`) {
 		t.Fatalf("stdout does not preserve resource backlinks: %s", stdout.String())
+	}
+}
+
+func TestCaseListSearchRequest(t *testing.T) {
+	var requestPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		requestPath = request.URL.RequestURI()
+		if got := request.Header.Get("Authorization"); got != "" {
+			t.Errorf("anonymous case search sent authorization = %q", got)
+		}
+		_, _ = io.WriteString(w, `{"cases":[]}`)
+	}))
+	defer server.Close()
+	t.Setenv("EPISMO_API_URL", server.URL)
+	t.Setenv("EPISMO_TOKEN", "")
+	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+
+	var stdout, stderr bytes.Buffer
+	if exitCode := Main([]string{"case", "list", "--query", "release rollback", "--status", "open"}, "test", strings.NewReader(""), &stdout, &stderr); exitCode != 0 {
+		t.Fatalf("exit = %d, stderr = %s", exitCode, stderr.String())
+	}
+	if requestPath != "/v1/cases?query=release+rollback&status=open" {
+		t.Fatalf("request path = %q", requestPath)
 	}
 }
 

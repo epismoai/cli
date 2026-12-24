@@ -5838,6 +5838,16 @@
             }
           },
           {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Filter cases by keyword across case code, title, source playbook title, task titles/instructions, non-activity record content, and readable review. Supports space-AND, | or OR, \"phrases\", and -exclusions.",
+            "schema": {
+              "type": "string",
+              "maxLength": 1000
+            }
+          },
+          {
             "name": "pageSize",
             "in": "query",
             "required": false,
@@ -10204,7 +10214,7 @@
           "playbooks"
         ],
         "summary": "GET /v1/playbooks",
-        "description": "Listing public playbooks works without authentication and is free. Supplying query runs metered relevance search and requires OAuth. Use resourceKind, resourceRef, and archived=true without a text query.",
+        "description": "Listing or searching public playbooks works without authentication and is free. Private lists and keyword searches require OAuth and cost 1 credit. Use resourceKind, resourceRef, and archived=true without a text query.",
         "parameters": [
           {
             "name": "workspaceId",

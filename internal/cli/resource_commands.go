@@ -18,7 +18,7 @@ func playbookCommands() []*command {
 		choice("--resource-kind", "resourceKind", "resource kind; omit a text query", "skill", "mcp", "cli", "api", "plugin", "graph", "document", "agent", "custom"),
 		str("--resource-ref", "resourceRef", "resource reference; omit a text query"),
 	)
-	list := publicApiOperation("playbook list", "list or search readable playbooks, most recently updated first; public playbooks work without login, text queries require login", nil, http.MethodGet, staticEndpoint("/v1/playbooks"), requestQuery, append(filters, str("--query", "query", "full-text query or pb: alias reference"))...)
+	list := publicApiOperation("playbook list", "list or search readable playbooks, most recently updated first; public playbooks work without login", nil, http.MethodGet, staticEndpoint("/v1/playbooks"), requestQuery, append(filters, str("--query", "query", "keyword query or @handle/alias reference"))...)
 	resourceList := apiOperation("playbook resource list", "list resource references used by readable playbooks", nil, http.MethodGet, staticEndpoint("/v1/playbook-resources"), requestQuery, false, append(pagingOptions(),
 		choice("--kind", "kind", "resource kind", "skill", "mcp", "cli", "api", "plugin", "graph", "document", "agent", "custom"),
 		choice("--category", "category", "playbook category", "productivity", "programming", "design", "sales", "marketing", "operations", "learning"),
@@ -31,8 +31,8 @@ func playbookCommands() []*command {
 	get := &command{Path: "playbook get", Summary: "get a playbook and its latest immutable version", Args: []string{"playbook-id-or-ref"}, Run: func(a *app, inv invocation) (any, error) {
 		id := strings.TrimSpace(inv.positional(0))
 		readContext := a.publicReadContext
-		lower := strings.ToLower(id)
-		if strings.HasPrefix(lower, "pb:") || strings.HasPrefix(lower, "playbook:") {
+		if !uuidPattern.MatchString(strings.ToLower(id)) && !strings.Contains(id, "/") {
+			// Bare aliases resolve inside the authenticated caller's own namespaces.
 			readContext = a.context
 		}
 		ctx, err := readContext()
@@ -133,7 +133,7 @@ func addAliasOwner(a *app, ctx executionContext, payload map[string]any) error {
 func caseCommands() []*command {
 	start := apiOperation("case start", "start a research, implementation, planning, or review effort; omit --version-id without a playbook. Reuse an existing case for the same goal, then save context with record append", nil, http.MethodPost, staticEndpoint("/v1/cases"), requestBody, true, spaceOption(), str("--version-id", "versionId", "playbook version ID"), str("--title", "title", "case title"), object("--access", "access", "complete access JSON: visibility and viewer/editor grants keyed by membershipId, team UUID, or personal:EMAIL / personal:USER_UUID"))
 	get := publicApiOperation("case get", "read saved case context before continuing; pass the case code (for example PANDA-317) or UUID. Check goals, constraints, decisions, artifacts, and next steps. Work readers receive the latest full review and review job; use review list --case-id for history. Public cases return published content without login; this does not restore an agent session", []string{"case-id"}, http.MethodGet, func(i invocation) string { return "/v1/cases/" + escaped(i.positional(0)) }, requestNone)
-	list := publicApiOperation("case list", "find readable cases, including public cases without login, most recently updated first; match the intended goal before case get", nil, http.MethodGet, staticEndpoint("/v1/cases"), requestQuery, append(pagingOptions(), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable cases", "only_me", "shared", "anyone"), str("--playbook-id", "playbookId", "only cases started from this playbook"), boolOption("--archived", "archived", "list archived cases for restore or deletion"), str("--assigned-to", "assignedTo", "only cases assigned to this account"), choice("--status", "status", "case status", "open", "completed", "cancelled"))...)
+	list := publicApiOperation("case list", "list or search readable cases, including public cases without login, most recently updated first; match the intended goal before case get", nil, http.MethodGet, staticEndpoint("/v1/cases"), requestQuery, append(pagingOptions(), choice("--sharing-scope", "sharingScope", "filter sharing scope within readable cases", "only_me", "shared", "anyone"), str("--playbook-id", "playbookId", "only cases started from this playbook"), boolOption("--archived", "archived", "list archived cases for restore or deletion"), str("--assigned-to", "assignedTo", "only cases assigned to this account"), choice("--status", "status", "case status", "open", "completed", "cancelled"), str("--query", "query", "keyword query across case code, title, tasks, non-activity records, and latest review"))...)
 	views := apiOperation("case view list", "list saved views and their reusable queries; choose spaces when running case query", nil, http.MethodGet, staticEndpoint("/v1/case-views"), requestNone, false)
 	query := apiOperation("case query", "query case rows using a saved view or inline filters; pass nextPage and closedAsOf to continue", nil, http.MethodPost, staticEndpoint("/v1/cases/query"), requestBody, false,
 		csv("--space-ids", "spaceIds", "comma-separated Space UUIDs or me (default me)"),
