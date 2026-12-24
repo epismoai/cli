@@ -54,7 +54,7 @@ func reviewCommands() []*command {
 			str("--rubric", "rubric", "optional natural-language rubric"),
 			str("--model", "model", "optional model selector"),
 			str("--playbook-id", "playbookId", "optional authorized Playbook UUID whose latest version supplies evaluation criteria (rubric)"),
-			str("--space-id", "spaceId", "optional authorized Space UUID or me for read-only Memory, Findings, and Playbook search"),
+			str("--space-id", "spaceId", "optional authorized Space UUID or me for read-only Memory, Findings, Playbook, and Case search"),
 			csv("--file", "_files", "comma-separated local file paths or uploaded file UUIDs to inspect as multimodal evidence (Gemini models only)"),
 		},
 		Input:  &inputSpec{Help: "request JSON object, @file, or - for stdin"},

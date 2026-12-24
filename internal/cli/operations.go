@@ -321,30 +321,3 @@ func staticEndpoint(path string) func(invocation) string {
 }
 
 func escaped(value string) string { return url.PathEscape(strings.TrimSpace(value)) }
-
-func resolvePlaybookID(a *app, ctx executionContext, value string) (string, error) {
-	trimmed := strings.TrimSpace(value)
-	lower := strings.ToLower(trimmed)
-	if !strings.HasPrefix(lower, "pb:") && !strings.HasPrefix(lower, "playbook:") {
-		return trimmed, nil
-	}
-	body := trimmed[strings.Index(trimmed, ":")+1:]
-	parts := strings.Split(body, "/")
-	payload := map[string]any{}
-	if len(parts) == 1 && parts[0] != "" {
-		payload["alias"] = parts[0]
-	} else if len(parts) == 2 && parts[0] != "" && parts[1] != "" {
-		payload["handle"], payload["alias"] = parts[0], parts[1]
-	} else {
-		return "", &Error{Code: "INVALID_INPUT", Message: "Invalid playbook alias reference: " + trimmed, Hint: "Use pb:<alias> in your own namespace, or pb:<handle>/<alias> for another owner's.", ExitCode: 1}
-	}
-	response, err := a.client.request(http.MethodGet, withWorkspace(queryString("/v1/aliases/resolve", payload), ctx.Workspace), ctx.Auth.AccessToken, nil)
-	if err != nil {
-		return "", err
-	}
-	id := stringField(response, "playbookId")
-	if id == "" {
-		return "", &Error{Code: "ALIAS_NOT_FOUND", Message: "Alias reference did not resolve to a playbook: " + trimmed, Hint: "Check the playbook and its aliases with `epismo playbook alias list <playbook-id>`.", ExitCode: 1}
-	}
-	return id, nil
-}

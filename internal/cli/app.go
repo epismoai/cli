@@ -196,7 +196,7 @@ func printDocs(a *app, commands []*command, args []string) int {
 
 func normalizeConvenienceArgs(cmd *command, args []string) []string {
 	switch cmd.Path {
-	case "playbook list":
+	case "playbook list", "case list":
 		normalized := append([]string(nil), args...)
 		for index, arg := range normalized {
 			if arg == "-q" {
