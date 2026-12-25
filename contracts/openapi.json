@@ -5841,7 +5841,7 @@
             "name": "query",
             "in": "query",
             "required": false,
-            "description": "Filter cases by keyword across case code, title, source playbook title, task titles/instructions, non-activity record content, and readable review. Supports space-AND, | or OR, \"phrases\", and -exclusions.",
+            "description": "Filter cases by keyword across case code, title, stored custom field values, task titles/instructions, and non-activity record content. Supports space-AND, | or OR, \"phrases\", and -exclusions.",
             "schema": {
               "type": "string",
               "maxLength": 1000
@@ -8838,7 +8838,8 @@
             "OAuth2": [
               "read"
             ]
-          }
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -9145,7 +9146,8 @@
             "OAuth2": [
               "read"
             ]
-          }
+          },
+          {}
         ],
         "responses": {
           "200": {
@@ -20197,7 +20199,6 @@
                               "cli",
                               "api",
                               "plugin",
-                              "graph",
                               "document",
                               "agent",
                               "custom"
@@ -20430,7 +20431,6 @@
                               "cli",
                               "api",
                               "plugin",
-                              "graph",
                               "document",
                               "agent",
                               "custom"
@@ -20584,7 +20584,6 @@
                               "cli",
                               "api",
                               "plugin",
-                              "graph",
                               "document",
                               "agent",
                               "custom"
