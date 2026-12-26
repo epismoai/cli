@@ -17,6 +17,7 @@ func buildCommands() []*command {
 	}
 
 	commands = append(commands, sharedTeamCommands()...)
+	commands = append(commands, accessInvitationCommands()...)
 	commands = append(commands, caseCommands()...)
 	commands = append(commands, caseSourceCommands()...)
 	commands = append(commands, reviewCommands()...)
@@ -88,6 +89,13 @@ func enrichCommands(commands []*command) []*command {
 		"playbook create":        {`epismo playbook create --space-id me --definition '{"title":"Onboarding","checkpoints":[]}'`, "epismo playbook create --space-id me --request @playbook.json"},
 		"case start":             {"epismo case start --space-id me --title 'Team invitation design'", "epismo case start --space-id me --version-id VERSION_ID"},
 		"case update":            {`epismo case update CASE_ID --title 'Updated title' --lock-version 1`, `epismo case update CASE_ID --version-id VERSION_ID --lock-version 1`},
+		"playbook access invite": {`epismo playbook access invite PLAYBOOK_ID --emails alice@example.com --role viewer`},
+		"case access invite":     {`epismo case access invite CASE_ID --emails alice@example.com --role editor`},
+		"access invitation accept": {
+			`epismo access invitation accept TOKEN`,
+			`epismo access invitation accept TOKEN --workspace-id WORKSPACE_ID`,
+			`epismo access invitation accept TOKEN --workspace-id WORKSPACE_ID --team-id TEAM_ID`,
+		},
 		"case list":              {"epismo case list --assigned-to me --status open", "epismo case list --query 'release rollback'"},
 		"case get":               {"epismo case get CASE_ID"},
 		"case source link":       {"epismo case source link CASE_ID --url https://acme.slack.com/archives/C123/p1234567890123456", "epismo case source link CASE_ID --url https://discord.com/channels/123456789012345678/234567890123456789/345678901234567890"},
