@@ -120,6 +120,96 @@ func TestSharedTeamCommandsUseSelectedWorkspace(t *testing.T) {
 	}
 }
 
+func TestAccessInvitationCommands(t *testing.T) {
+	for _, tc := range []struct {
+		args         []string
+		method, path string
+		scoped       bool
+		wantBody     map[string]any
+	}{
+		{
+			args:   []string{"playbook", "access", "invite", "pb-id", "--emails", "one@example.com,two@example.com", "--role", "editor"},
+			method: "POST", path: "/v1/playbooks/pb-id/access/invitations", scoped: true,
+			wantBody: map[string]any{"emails": []any{"one@example.com", "two@example.com"}, "role": "editor"},
+		},
+		{
+			args:   []string{"playbook", "access", "invitation", "list", "pb-id"},
+			method: "GET", path: "/v1/playbooks/pb-id/access/invitations", scoped: true,
+		},
+		{
+			args:   []string{"playbook", "access", "invitation", "revoke", "pb-id", "inv-id", "--yes"},
+			method: "DELETE", path: "/v1/playbooks/pb-id/access/invitations/inv-id", scoped: true,
+		},
+		{
+			args:   []string{"case", "access", "invite", "case-id", "--emails", "one@example.com", "--role", "viewer"},
+			method: "POST", path: "/v1/cases/case-id/access/invitations", scoped: true,
+			wantBody: map[string]any{"emails": []any{"one@example.com"}, "role": "viewer"},
+		},
+		{
+			args:   []string{"case", "access", "invitation", "list", "case-id"},
+			method: "GET", path: "/v1/cases/case-id/access/invitations", scoped: true,
+		},
+		{
+			args:   []string{"case", "access", "invitation", "revoke", "case-id", "inv-id", "--yes"},
+			method: "DELETE", path: "/v1/cases/case-id/access/invitations/inv-id", scoped: true,
+		},
+		{
+			args:   []string{"access", "invitation", "get", "invite-token"},
+			method: "GET", path: "/v1/access-invitations/invite-token", scoped: false,
+		},
+		{
+			args:   []string{"access", "invitation", "accept", "invite-token", "--workspace-id", "ws-id", "--team-id", "team-id"},
+			method: "POST", path: "/v1/access-invitations/invite-token/accept", scoped: false,
+			wantBody: map[string]any{"workspaceId": "ws-id", "teamId": "team-id"},
+		},
+		{
+			args:   []string{"access", "invitation", "accept", "invite-token"},
+			method: "POST", path: "/v1/access-invitations/invite-token/accept", scoped: false,
+			wantBody: map[string]any{},
+		},
+	} {
+		t.Run(strings.Join(tc.args[:3], " "), func(t *testing.T) {
+			calls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/v1/workspaces" {
+					_, _ = io.WriteString(w, `{"workspaces":[{"id":"selected-id","handle":"selected"}]}`)
+					return
+				}
+				calls++
+				if r.Method != tc.method || r.URL.Path != tc.path {
+					t.Errorf("request=%s %s", r.Method, r.URL.Path)
+				}
+				workspace := r.URL.Query().Get("workspaceId")
+				if tc.scoped && workspace != "selected-id" || !tc.scoped && workspace != "" {
+					t.Errorf("workspace=%q scoped=%v", workspace, tc.scoped)
+				}
+				if tc.wantBody != nil {
+					var body map[string]any
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						t.Errorf("decode body: %v", err)
+					}
+					if !reflect.DeepEqual(body, tc.wantBody) {
+						t.Errorf("body=%#v want=%#v", body, tc.wantBody)
+					}
+				}
+				_, _ = io.WriteString(w, `{}`)
+			}))
+			defer server.Close()
+			t.Setenv("EPISMO_API_URL", server.URL)
+			t.Setenv("EPISMO_TOKEN", "test-token")
+			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
+			var stdout, stderr bytes.Buffer
+			args := append([]string{"-w", "selected"}, tc.args...)
+			if exit := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 {
+				t.Fatalf("exit=%d stderr=%s", exit, stderr.String())
+			}
+			if calls != 1 {
+				t.Fatalf("calls=%d", calls)
+			}
+		})
+	}
+}
+
 func TestEmailGrantKeysArePreservedInAccessRequests(t *testing.T) {
 	const email = "Tanaka_Name+Sales@Example.com"
 	const access = `{"visibility":"restricted","grants":{"Tanaka_Name+Sales@Example.com":"editor","abcdefab-cdef-4abc-8def-abcdefabcdef":"viewer"}}`

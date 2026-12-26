@@ -84,15 +84,16 @@ func TestCommandSurface(t *testing.T) {
 		login logout whoami update completion doctor examples docs memory/list memory/create memory/update memory/delete finding/list finding/graph/get finding/delete
 		workspace/list workspace/current workspace/use workspace/clear workspace/create workspace/checkout workspace/update workspace/member/list workspace/member/upsert workspace/member/invite workspace/member/delete workspace/member/handover workspace/invitation/revoke
 		team/invite team/invitation/list team/invitation/revoke team/invitation/get team/invitation/accept team/disconnect team/list team/create team/update team/member/list team/member/add team/member/update team/member/delete
+		access/invitation/get access/invitation/accept
 		credit/balance credit/checkout token/create token/list token/revoke
-		case/transfer case/start case/get case/list case/query case/view/list case/access/get case/access/set case/share case/assign case/update case/handoff/create case/handoff/remove case/handoff/graph/get case/handoff/candidates/list case/close case/reopen case/archive case/restore case/delete
+		case/transfer case/start case/get case/list case/query case/view/list case/access/get case/access/set case/access/invite case/access/invitation/list case/access/invitation/revoke case/share case/assign case/update case/handoff/create case/handoff/remove case/handoff/graph/get case/handoff/candidates/list case/close case/reopen case/archive case/restore case/delete
 		review/feedback/create review/feedback/list review/feedback/delete
 		review/get review/list review/run review/job/create review/job/get review/job/cancel review/act review/schedule/get review/schedule/set review/schedule/delete review/watch/get review/watch/set
 		review/delete file/upload file/download file/delete
 		case/source/link case/source/unlink case/source/refresh case/source/get
 		record/append record/list record/update record/delete
 		task/create task/list task/get task/update task/set/status
-		playbook/copy playbook/copies/list playbook/list playbook/resource/list playbook/transfer playbook/create playbook/get playbook/version/list playbook/version/get playbook/version/archive playbook/version/publish playbook/draft/get playbook/draft/save playbook/draft/discard playbook/draft/publish playbook/access/get playbook/access/set playbook/archive playbook/restore playbook/assign playbook/share playbook/alias/set playbook/alias/list playbook/alias/delete
+		playbook/copy playbook/copies/list playbook/list playbook/resource/list playbook/transfer playbook/create playbook/get playbook/version/list playbook/version/get playbook/version/archive playbook/version/publish playbook/draft/get playbook/draft/save playbook/draft/discard playbook/draft/publish playbook/access/get playbook/access/set playbook/access/invite playbook/access/invitation/list playbook/access/invitation/revoke playbook/archive playbook/restore playbook/assign playbook/share playbook/alias/set playbook/alias/list playbook/alias/delete
 		suggestion/create suggestion/get suggestion/list suggestion/update suggestion/resolve
 	`)
 	actual := make([]string, 0, len(buildCommands()))
