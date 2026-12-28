@@ -81,7 +81,7 @@ func enrichCommands(commands []*command) []*command {
 		"file upload":            {"epismo file upload ./spec.pdf"},
 		"file download":          {"epismo file download FILE_ID", "epismo file download FILE_ID --save-to ./spec.pdf"},
 		"file delete":            {"epismo file delete FILE_ID"},
-		"review job create":      {"epismo review job create --personal", "epismo review job create --case-id CASE_ID", "epismo -w acme review job create --team-id TEAM_ID"},
+		"review job create":      {"epismo review job create --personal", "epismo review job create --case-id CASE_ID", `epismo review job create --text "Check this draft"`},
 		"review job get":         {"epismo review job get JOB_ID"},
 		"review job cancel":      {"epismo review job cancel JOB_ID"},
 		"review act":             {"epismo review act REVIEW_ID --proposal-id PROPOSAL_ID --action create"},

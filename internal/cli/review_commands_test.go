@@ -265,7 +265,7 @@ func TestTeamReviewRequests(t *testing.T) {
 				if tc.name == "job get" && r.URL.RawQuery != "" {
 					t.Errorf("query=%s", r.URL.RawQuery)
 				}
-				if tc.name == "list" && (r.URL.Query().Get("teamId") != "team-1" || r.URL.Query().Get("pageSize") != "5" || r.URL.Query().Get("cursor") != "older") {
+				if tc.name == "list" && (r.URL.Query().Get("caseId") != "case-1" || r.URL.Query().Get("pageSize") != "5" || r.URL.Query().Get("cursor") != "older") {
 					t.Errorf("query=%s", r.URL.RawQuery)
 				}
 				if tc.name == "job create" {
@@ -273,7 +273,7 @@ func TestTeamReviewRequests(t *testing.T) {
 					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 						t.Fatal(err)
 					}
-					if body["teamId"] != "team-1" || body["idempotencyKey"] != "11111111-1111-4111-8111-111111111111" {
+					if body["caseId"] != "case-1" || body["idempotencyKey"] != "11111111-1111-4111-8111-111111111111" {
 						t.Errorf("body=%v", body)
 					}
 					w.WriteHeader(http.StatusAccepted)
@@ -286,7 +286,7 @@ func TestTeamReviewRequests(t *testing.T) {
 			t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
 			args := append([]string(nil), tc.cmd...)
 			if tc.name != "job get" {
-				args = append(args, "--team-id", "team-1")
+				args = append(args, "--case-id", "case-1")
 			}
 			args = append(args, tc.flags...)
 			var stdout, stderr bytes.Buffer
@@ -335,7 +335,7 @@ func TestReviewListPreservesDeletedHistory(t *testing.T) {
 	t.Setenv("EPISMO_API_URL", server.URL)
 	t.Setenv("EPISMO_TOKEN", "test-token")
 	t.Setenv("EPISMO_CONFIG_DIR", t.TempDir())
-	for _, args := range [][]string{{"review", "list", "--case-id", "case-1"}, {"review", "list", "--personal"}, {"review", "list", "--team-id", "team-1"}} {
+	for _, args := range [][]string{{"review", "list", "--case-id", "case-1"}, {"review", "list", "--personal"}} {
 		var stdout, stderr bytes.Buffer
 		if exit := Main(args, "test", strings.NewReader(""), &stdout, &stderr); exit != 0 || !strings.Contains(stdout.String(), "deletedAt") {
 			t.Fatalf("args=%v exit=%d stdout=%s stderr=%s", args, exit, stdout.String(), stderr.String())
@@ -347,7 +347,7 @@ func TestReviewGenerationInstructionsAndPlaybook(t *testing.T) {
 	for _, args := range [][]string{
 		{"review", "job", "create", "--case-id", "case-1"},
 		{"review", "job", "create", "--personal"},
-		{"review", "job", "create", "--team-id", "team-1"},
+		{"review", "job", "create", "--text", "Draft proposal"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			var body map[string]any
@@ -535,12 +535,12 @@ func TestReviewScheduleAndWatchRequests(t *testing.T) {
 			},
 		},
 		{
-			name:   "team schedule set",
-			args:   []string{"review", "schedule", "set", "--team-id", "team-1", "--weekdays", "1,5", "--times", "09:00", "--timezone", "Asia/Tokyo", "--instructions", "Summarize risks"},
+			name:   "case schedule set",
+			args:   []string{"review", "schedule", "set", "--case-id", "case-1", "--weekdays", "1,5", "--times", "09:00", "--timezone", "Asia/Tokyo", "--instructions", "Summarize risks"},
 			method: http.MethodPut,
 			path:   "/v1/reviews/schedule",
 			body: map[string]any{
-				"teamId":       "team-1",
+				"caseId":       "case-1",
 				"weekdays":     []any{"1", "5"},
 				"times":        []any{"09:00"},
 				"timezone":     "Asia/Tokyo",
@@ -555,11 +555,11 @@ func TestReviewScheduleAndWatchRequests(t *testing.T) {
 			body:   map[string]any{"personal": true, "watching": true},
 		},
 		{
-			name:   "team watch set",
-			args:   []string{"review", "watch", "set", "--team-id", "team-1", "--watching=false"},
+			name:   "case watch set",
+			args:   []string{"review", "watch", "set", "--case-id", "case-1", "--watching=false"},
 			method: http.MethodPut,
 			path:   "/v1/reviews/watch",
-			body:   map[string]any{"teamId": "team-1", "watching": false},
+			body:   map[string]any{"caseId": "case-1", "watching": false},
 		},
 	}
 
@@ -608,10 +608,11 @@ func TestUnifiedReviewRequests(t *testing.T) {
 		{"all history", http.MethodGet, "/v1/reviews", "", []string{"list"}, nil},
 		{"case history", http.MethodGet, "/v1/reviews", "caseId=case-1&pageSize=20", []string{"list", "--case-id", "case-1", "--page-size", "20"}, nil},
 		{"personal generation", http.MethodPost, "/v1/reviews/jobs", "", []string{"job", "create", "--personal", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"personal": true, "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},
+		{"direct generation", http.MethodPost, "/v1/reviews/jobs", "", []string{"job", "create", "--text", "Check draft", "--previous-review-id", "review-0", "--idempotency-key", "11111111-1111-4111-8111-111111111111"}, map[string]any{"subject": map[string]any{"type": "direct"}, "text": "Check draft", "previousReviewId": "review-0", "idempotencyKey": "11111111-1111-4111-8111-111111111111"}},
 		{"case proposal", http.MethodPost, "/v1/reviews/review-1/actions", "", []string{"act", "review-1", "--proposal-id", "proposal-1", "--action", "reopen"}, map[string]any{"proposalId": "proposal-1", "action": "reopen"}},
-		{"team schedule", http.MethodGet, "/v1/reviews/schedule", "teamId=team-1", []string{"schedule", "get", "--team-id", "team-1"}, nil},
+		{"case schedule", http.MethodGet, "/v1/reviews/schedule", "caseId=case-1", []string{"schedule", "get", "--case-id", "case-1"}, nil},
 		{"personal schedule delete", http.MethodDelete, "/v1/reviews/schedule", "personal=true", []string{"schedule", "delete", "--personal"}, nil},
-		{"team watch", http.MethodPut, "/v1/reviews/watch", "", []string{"watch", "set", "--team-id", "team-1", "--watching=false"}, map[string]any{"teamId": "team-1", "watching": false}},
+		{"case watch", http.MethodPut, "/v1/reviews/watch", "", []string{"watch", "set", "--case-id", "case-1", "--watching=false"}, map[string]any{"caseId": "case-1", "watching": false}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

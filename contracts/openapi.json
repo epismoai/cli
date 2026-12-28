@@ -15192,16 +15192,6 @@
             }
           },
           {
-            "name": "teamId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Select this Team."
-            }
-          },
-          {
             "name": "includePrevious",
             "in": "query",
             "required": false,
@@ -15321,7 +15311,7 @@
             }
           }
         },
-        "description": "Specify exactly one of personal, caseId, or teamId."
+        "description": "Specify exactly one of personal or caseId."
       }
     },
     "/v1/reviews/jobs": {
@@ -15380,10 +15370,26 @@
                     "format": "uuid",
                     "description": "Select this Case."
                   },
-                  "teamId": {
+                  "text": {
+                    "type": "string",
+                    "description": "Caller-supplied text content to review for direct jobs."
+                  },
+                  "fileIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Uploaded file UUIDs to inspect for direct jobs."
+                  },
+                  "memorySpaceId": {
+                    "type": "string",
+                    "description": "Optional Space UUID or me for read-only knowledge context on direct jobs."
+                  },
+                  "previousReviewId": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Select this Team."
+                    "description": "Optional previous direct review UUID to chain on rerun."
                   }
                 },
                 "required": [
@@ -15403,7 +15409,7 @@
                   },
                   {
                     "required": [
-                      "teamId"
+                      "subject"
                     ]
                   }
                 ]
@@ -15417,7 +15423,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewResponse"
+                  "$ref": "#/components/schemas/ReviewJobResponse"
                 }
               }
             }
@@ -15513,7 +15519,7 @@
             }
           }
         },
-        "description": "Select exactly one target using personal, caseId, or teamId. The response contains the job ID."
+        "description": "Queue a saved review job for personal, caseId, or direct input. The response contains the job ID."
       }
     },
     "/v1/reviews/jobs/{jobId}": {
@@ -15555,7 +15561,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewResponse"
+                  "$ref": "#/components/schemas/ReviewJobResponse"
                 }
               }
             }
@@ -15979,16 +15985,6 @@
               "format": "uuid",
               "description": "Select this Case."
             }
-          },
-          {
-            "name": "teamId",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "description": "Select this Team."
-            }
           }
         ],
         "security": [
@@ -16129,14 +16125,14 @@
             }
           },
           {
-            "name": "teamId",
+            "name": "caseId",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "description": "Select this Team."
-            }
+              "format": "uuid"
+            },
+            "description": "Case UUID."
           }
         ],
         "responses": {
@@ -16177,7 +16173,7 @@
           }
         },
         "operationId": "getReviewSchedule",
-        "description": "Select either your own review with personal or a team review with teamId.",
+        "description": "Select either your own review with personal or a case review with caseId.",
         "security": [
           {
             "OAuth2": [
@@ -16250,10 +16246,10 @@
                     "const": true,
                     "description": "Select your own review in the active workspace or personal account. No ID is required."
                   },
-                  "teamId": {
+                  "caseId": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Select this Team."
+                    "description": "Case UUID."
                   }
                 },
                 "oneOf": [
@@ -16264,7 +16260,7 @@
                   },
                   {
                     "required": [
-                      "teamId"
+                      "caseId"
                     ]
                   }
                 ]
@@ -16313,7 +16309,7 @@
           }
         },
         "operationId": "putReviewSchedule",
-        "description": "Select either your own review with personal or a team review with teamId.",
+        "description": "Select either your own review with personal or a case review with caseId.",
         "security": [
           {
             "OAuth2": [
@@ -16347,14 +16343,14 @@
             }
           },
           {
-            "name": "teamId",
+            "name": "caseId",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "description": "Select this Team."
-            }
+              "format": "uuid"
+            },
+            "description": "Case UUID."
           }
         ],
         "responses": {
@@ -16390,7 +16386,7 @@
           }
         },
         "operationId": "deleteReviewSchedule",
-        "description": "Select either your own review with personal or a team review with teamId.",
+        "description": "Select either your own review with personal or a case review with caseId.",
         "security": [
           {
             "OAuth2": [
@@ -16426,14 +16422,14 @@
             }
           },
           {
-            "name": "teamId",
+            "name": "caseId",
             "in": "query",
             "required": false,
             "schema": {
               "type": "string",
-              "format": "uuid",
-              "description": "Select this Team."
-            }
+              "format": "uuid"
+            },
+            "description": "Case UUID."
           }
         ],
         "responses": {
@@ -16477,7 +16473,7 @@
           }
         },
         "operationId": "getReviewWatch",
-        "description": "Select either your own review with personal or a team review with teamId.",
+        "description": "Select either your own review with personal or a case review with caseId.",
         "security": [
           {
             "OAuth2": [
@@ -16519,10 +16515,10 @@
                     "const": true,
                     "description": "Select your own review in the active workspace or personal account. No ID is required."
                   },
-                  "teamId": {
+                  "caseId": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Select this Team."
+                    "description": "Case UUID."
                   }
                 },
                 "oneOf": [
@@ -16533,7 +16529,7 @@
                   },
                   {
                     "required": [
-                      "teamId"
+                      "caseId"
                     ]
                   }
                 ]
@@ -16582,7 +16578,7 @@
           }
         },
         "operationId": "putReviewWatch",
-        "description": "Select either your own review with personal or a team review with teamId.",
+        "description": "Select either your own review with personal or a case review with caseId.",
         "security": [
           {
             "OAuth2": [
@@ -18775,7 +18771,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReviewResponse"
+                  "$ref": "#/components/schemas/ReviewActionResponse"
                 }
               }
             }
@@ -23250,16 +23246,20 @@
       "ReviewSchedule": {
         "type": "object",
         "properties": {
-          "subjectType": {
+          "kind": {
             "type": "string",
             "enum": [
               "personal",
-              "team",
               "case"
             ]
           },
-          "subjectId": {
-            "type": "string"
+          "spaceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
           },
           "timezone": {
             "type": "string"
@@ -23291,6 +23291,27 @@
             "format": "uuid"
           }
         }
+      },
+      "ReviewJobResponse": {
+        "type": "object",
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/ReviewJob"
+          },
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReviewActionResponse": {
+        "type": "object",
+        "properties": {
+          "review": {
+            "$ref": "#/components/schemas/Review"
+          }
+        },
+        "additionalProperties": false
       },
       "ReviewResponse": {
         "type": "object",
@@ -23370,17 +23391,31 @@
             "maxLength": 280,
             "description": "Saved summary."
           },
-          "subjectType": {
+          "kind": {
             "type": "string",
             "enum": [
               "case",
               "personal",
-              "team"
+              "direct"
             ]
           },
-          "subjectId": {
+          "spaceId": {
             "type": "string",
             "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "playbookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fileNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -23389,8 +23424,8 @@
         "type": "object",
         "required": [
           "id",
-          "subjectType",
-          "subjectId",
+          "kind",
+          "spaceId",
           "content",
           "summary",
           "health",
@@ -23402,14 +23437,19 @@
             "format": "uuid",
             "description": "Saved review UUID."
           },
-          "subjectType": {
+          "kind": {
             "type": "string",
-            "description": "Review subject: case, personal, or team."
+            "enum": [
+              "case",
+              "personal",
+              "direct"
+            ],
+            "description": "Review kind: case, personal, or direct."
           },
-          "subjectId": {
+          "spaceId": {
             "type": "string",
             "format": "uuid",
-            "description": "Evaluated Case, Personal Space, or Team UUID."
+            "description": "Owning Space UUID at evaluation time."
           },
           "health": {
             "type": "string",
@@ -23457,6 +23497,53 @@
           "versionId": {
             "type": "string",
             "format": "uuid"
+          },
+          "caseId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Evaluated Case UUID when kind is case."
+          },
+          "input": {
+            "type": "object",
+            "description": "Execution input saved with the review.",
+            "properties": {
+              "instructions": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "memorySpaceId": {
+                "type": "string"
+              },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "filename": {
+                      "type": "string"
+                    },
+                    "mimeType": {
+                      "type": "string"
+                    },
+                    "sizeBytes": {
+                      "type": "string",
+                      "format": "int64"
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When a temporary upload stops being reusable. Absent for files attached to a Record."
+                    }
+                  }
+                }
+              }
+            }
           }
         },
         "additionalProperties": false
