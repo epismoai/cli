@@ -23566,26 +23566,55 @@
           },
           "url": {
             "type": "string"
+          },
+          "locator": {
+            "type": "string",
+            "description": "Where in the resource the evidence is. A location in a file, such as page 3 or 00:12-00:25, or the exact cited phrase for kind input. Absent for other kinds."
           }
         },
         "additionalProperties": false
       },
       "ContextCitation": {
-        "type": "object",
-        "required": [
-          "contextPath",
-          "quote"
-        ],
-        "properties": {
-          "contextPath": {
-            "type": "string"
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "contextPath",
+              "quote"
+            ],
+            "properties": {
+              "contextPath": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
           },
-          "quote": {
-            "type": "string",
-            "minLength": 1
+          {
+            "type": "object",
+            "required": [
+              "fileId",
+              "quote"
+            ],
+            "properties": {
+              "fileId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "locator": {
+                "type": "string"
+              },
+              "quote": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
           }
-        },
-        "additionalProperties": false
+        ]
       },
       "VerificationDependency": {
         "type": "object",
