@@ -81,7 +81,7 @@ func TestRefreshRaceAdoptsCredentialsWrittenByAnotherProcess(t *testing.T) {
 
 func TestCommandSurface(t *testing.T) {
 	expected := strings.Fields(`
-		login logout whoami update completion doctor examples docs memory/list memory/create memory/update memory/delete finding/list finding/graph/get finding/delete
+		login logout whoami update completion doctor examples docs memory/list memory/create memory/update memory/delete memory/history finding/list finding/graph/get finding/delete
 		workspace/list workspace/current workspace/use workspace/clear workspace/create workspace/checkout workspace/update workspace/member/list workspace/member/upsert workspace/member/invite workspace/member/delete workspace/member/handover workspace/invitation/revoke
 		team/invite team/invitation/list team/invitation/revoke team/invitation/get team/invitation/accept team/disconnect team/list team/create team/update team/member/list team/member/add team/member/update team/member/delete
 		access/invitation/get access/invitation/accept

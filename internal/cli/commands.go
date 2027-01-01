@@ -34,19 +34,24 @@ func buildCommands() []*command {
 			return "/v1/memories"
 		}, requestBody, false,
 			memorySpace,
-			str("--title", "title", "optional short heading (max 160 bytes)"),
-			requiredOption(str("--content", "content", "Markdown note body (1 to 4,000 bytes)")),
+			str("--title", "title", "optional short heading (max 160 characters)"),
+			requiredOption(str("--content", "content", "Markdown note body (1 to 4,000 characters)")),
 		),
 		apiOperation("memory update", "update a Core Memory note in an authorized Space", []string{"memory-id"}, http.MethodPatch, func(i invocation) string {
 			return "/v1/memories/" + escaped(i.positional(0))
 		}, requestBody, false,
 			memorySpace,
-			str("--title", "title", "optional replacement heading (max 160 bytes)"),
-			requiredOption(str("--content", "content", "replacement Markdown note body (1 to 4,000 bytes)")),
-			integer("--lock-version", "lockVersion", "optional expected lockVersion for optimistic concurrency"),
+			str("--title", "title", "optional replacement heading (max 160 characters)"),
+			requiredOption(str("--content", "content", "replacement Markdown note body (1 to 4,000 characters)")),
+			integer("--lock-version", "lockVersion", "optional expected lockVersion for optimistic concurrency; required to restore a deleted note"),
 		),
 		apiOperation("memory delete", "delete a Core Memory note from an authorized Space", []string{"memory-id"}, http.MethodDelete, func(i invocation) string {
 			return "/v1/memories/" + escaped(i.positional(0))
+		}, requestQuery, false,
+			memorySpace,
+		),
+		apiOperation("memory history", "list changes to Core Memory notes that can still be undone with memory update", nil, http.MethodGet, func(invocation) string {
+			return "/v1/memories/revisions"
 		}, requestQuery, false,
 			memorySpace,
 		),
@@ -102,7 +107,7 @@ func enrichCommands(commands []*command) []*command {
 		"case source unlink":     {"epismo case source unlink CASE_ID SOURCE_ID"},
 		"case source refresh":    {"epismo case source refresh CASE_ID SOURCE_ID"},
 		"case source get":        {"epismo case source get CASE_ID SOURCE_ID"},
-		"review feedback create": {"epismo review feedback create REVIEW_ID --content 'Evidence is missing'"},
+		"review feedback create": {"epismo review feedback create REVIEW_ID --content 'Evidence is missing'", "epismo review feedback create REVIEW_ID --verification-id VERIFICATION_ID --verdict incorrect"},
 		"review feedback list":   {"epismo review feedback list REVIEW_ID"},
 		"review feedback delete": {"epismo review feedback delete REVIEW_ID FEEDBACK_UUID"},
 		"case handoff create":    {"epismo case handoff create SALES_CASE_ID --to-case-id ENGINEERING_CASE_ID", "epismo case handoff create ENGINEERING_CASE_ID --from-case-id SALES_CASE_ID"},

@@ -380,6 +380,7 @@ func TestReviewFeedbackRequests(t *testing.T) {
 		method, path, body string
 	}{
 		{"create", []string{"review", "feedback", "create", "review-1", "--idempotency-key", "11111111-1111-4111-8111-111111111111", "--content", "Missing evidence", "--verification-id", "verification-1"}, http.MethodPost, "/v1/reviews/review-1/feedback", `{"content":"Missing evidence","idempotencyKey":"11111111-1111-4111-8111-111111111111","verificationId":"verification-1"}`},
+		{"rate", []string{"review", "feedback", "create", "review-1", "--idempotency-key", "11111111-1111-4111-8111-111111111111", "--verdict", "correct"}, http.MethodPost, "/v1/reviews/review-1/feedback", `{"verdict":"correct","idempotencyKey":"11111111-1111-4111-8111-111111111111"}`},
 		{"list", []string{"review", "feedback", "list", "review-1"}, http.MethodGet, "/v1/reviews/review-1/feedback", ""},
 		{"delete", []string{"review", "feedback", "delete", "review-1", "feedback-1", "--yes"}, http.MethodDelete, "/v1/reviews/review-1/feedback/feedback-1", ""},
 	}
@@ -447,6 +448,9 @@ func TestReviewFeedbackCreateGeneratesRetryKey(t *testing.T) {
 	}
 	stdout.Reset()
 	stderr.Reset()
+	if exit := Main([]string{"review", "feedback", "create", "review-1"}, "test", strings.NewReader(""), &stdout, &stderr); exit == 0 {
+		t.Fatal("feedback needs content or a verdict")
+	}
 	if exit := Main([]string{"review", "feedback", "create", "review-1", "--id", "chosen", "--content", "Correction"}, "test", strings.NewReader(""), &stdout, &stderr); exit == 0 {
 		t.Fatal("--id should not be accepted")
 	}

@@ -44,6 +44,16 @@ func pagingOptions() []optionSpec {
 	return []optionSpec{integer("--page-size", "pageSize", "results per page (1-100)"), str("--cursor", "cursor", "cursor returned by the previous page"), boolOption("--all", "_all", "fetch every available page"), integer("--limit", "_limit", "maximum number of results to return")}
 }
 
+// suppliedByAlternative reports that the option standing in for a required one was given.
+func suppliedByAlternative(options []optionSpec, option optionSpec, values map[string]any) bool {
+	for _, other := range options {
+		if option.RequiredAlternative != "" && other.Name == option.RequiredAlternative {
+			return values[other.Field] != nil
+		}
+	}
+	return false
+}
+
 func (i invocation) payload(a *app) (map[string]any, error) {
 	options := baseOptions(i.Command)
 	base := map[string]any{}
@@ -74,7 +84,7 @@ func (i invocation) payload(a *app) (map[string]any, error) {
 	}
 	for _, option := range options {
 		value, exists := result[option.Field]
-		if option.Required && (!exists || value == nil) {
+		if option.Required && (!exists || value == nil) && !suppliedByAlternative(options, option, result) {
 			return nil, required(option.Name)
 		}
 	}

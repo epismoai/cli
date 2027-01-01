@@ -17,8 +17,9 @@ func reviewCommands() []*command {
 		}
 	}
 	feedbackEndpoint := func(i invocation) string { return "/v1/reviews/" + escaped(i.positional(0)) + "/feedback" }
-	feedbackCreate := apiOperation("review feedback create", "leave one note of your own on a saved review or verification; reuse --idempotency-key when retrying", []string{"review-id"}, http.MethodPost, feedbackEndpoint, requestBody, true,
-		requiredOption(str("--content", "content", "feedback text")),
+	feedbackCreate := apiOperation("review feedback create", "rate or comment on a saved review or verification, one entry each; reuse --idempotency-key when retrying", []string{"review-id"}, http.MethodPost, feedbackEndpoint, requestBody, true,
+		requiredOptionUnless(str("--content", "content", "feedback text (up to 8,000 characters); also required with --verdict missed"), "--verdict"),
+		choice("--verdict", "verdict", "rating: correct, incorrect, or missed for something the whole review left out", "correct", "incorrect", "missed"),
 		str("--verification-id", "verificationId", "optional verification UUID in this review"))
 	feedbackList := apiOperation("review feedback list", "list feedback on a saved review", []string{"review-id"}, http.MethodGet, feedbackEndpoint, requestQuery, false)
 	feedbackDelete := apiOperation("review feedback delete", "delete your own feedback comment from a saved review", []string{"review-id", "feedback-id"}, http.MethodDelete, func(i invocation) string {
