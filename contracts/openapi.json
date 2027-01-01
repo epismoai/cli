@@ -16640,6 +16640,13 @@
                     "creditsConsumed": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "readPages": {
+                      "type": "array",
+                      "description": "Linked pages this review opened. Omitted when there were none.",
+                      "items": {
+                        "$ref": "#/components/schemas/ReadPage"
+                      }
                     }
                   }
                 }
@@ -17007,7 +17014,7 @@
           "reviews"
         ],
         "summary": "GET /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 characters total per scope, max 4,000 characters per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -17319,7 +17326,7 @@
           "reviews"
         ],
         "summary": "POST /v1/memories",
-        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 characters total per scope, max 4,000 characters per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "workspaceId",
@@ -17624,6 +17631,252 @@
         }
       }
     },
+    "/v1/memories/revisions": {
+      "get": {
+        "operationId": "getV1MemoriesRevisions",
+        "tags": [
+          "reviews"
+        ],
+        "summary": "GET /v1/memories/revisions",
+        "description": "Changes to Core Memory notes from the last 30 days that can be undone, newest first, at most 50. To undo one, PATCH the note with the title, content and lockVersion of its memory.",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "spaceId",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional target scope UUID (personal Space or team ID in the active workspace)."
+          }
+        ],
+        "security": [
+          {
+            "OAuth2": [
+              "read"
+            ]
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "revisions"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "revisions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MemoryRevision"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Error JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Error JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Error JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Error JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Error JSON response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/memories/{memoryId}": {
       "patch": {
         "operationId": "patchV1MemoriesMemoryId",
@@ -17631,7 +17884,7 @@
           "reviews"
         ],
         "summary": "PATCH /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 characters total per scope, max 4,000 characters per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -17955,7 +18208,7 @@
           "reviews"
         ],
         "summary": "DELETE /v1/memories/{memoryId}",
-        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 bytes total per scope, max 4,000 bytes per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
+        "description": "Core Memory notes scoped to a personal Space or team (up to 16 notes and 16,000 characters total per scope, max 4,000 characters per note). OAuth callers can list, create, update, and delete notes in their authorized scope using spaceId.",
         "parameters": [
           {
             "name": "memoryId",
@@ -20020,7 +20273,8 @@
         "properties": {
           "content": {
             "type": "string",
-            "minLength": 1
+            "maxLength": 8000,
+            "description": "Required unless verdict is correct or incorrect."
           },
           "verificationId": {
             "type": "string",
@@ -20031,11 +20285,17 @@
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "correct",
+              "incorrect",
+              "missed"
+            ],
+            "description": "Optional rating. missed applies to the whole review and needs content."
           }
         },
-        "required": [
-          "content"
-        ],
         "additionalProperties": false
       },
       "File": {
@@ -23544,6 +23804,13 @@
                 }
               }
             }
+          },
+          "readPages": {
+            "type": "array",
+            "description": "Linked pages this review opened. Omitted when there were none.",
+            "items": {
+              "$ref": "#/components/schemas/ReadPage"
+            }
           }
         },
         "additionalProperties": false
@@ -23671,7 +23938,8 @@
             "enum": [
               "passed",
               "failed",
-              "unknown"
+              "unknown",
+              "disputed"
             ]
           },
           "dependency": {
@@ -23683,7 +23951,8 @@
             "enum": [
               "passed",
               "failed",
-              "unknown"
+              "unknown",
+              "disputed"
             ]
           },
           "summary": {
@@ -23729,7 +23998,8 @@
             "enum": [
               "passed",
               "failed",
-              "unknown"
+              "unknown",
+              "disputed"
             ]
           },
           "dependency": {
@@ -23741,7 +24011,8 @@
             "enum": [
               "passed",
               "failed",
-              "unknown"
+              "unknown",
+              "disputed"
             ]
           },
           "summary": {
@@ -24900,6 +25171,15 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "correct",
+              "incorrect",
+              "missed"
+            ],
+            "description": "Optional rating of the review or verification."
           }
         }
       },
@@ -25091,6 +25371,7 @@
                     "passed",
                     "failed",
                     "unknown",
+                    "disputed",
                     "unset"
                   ]
                 }
@@ -25263,7 +25544,8 @@
                         "enum": [
                           "passed",
                           "failed",
-                          "unknown"
+                          "unknown",
+                          "disputed"
                         ]
                       },
                       "reviewId": {
@@ -25520,6 +25802,84 @@
           "subjectId",
           "workspaceHandle"
         ]
+      },
+      "ReadPage": {
+        "type": "object",
+        "required": [
+          "url",
+          "status"
+        ],
+        "additionalProperties": false,
+        "description": "A linked public page and whether the review could read it.",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "read",
+              "unreadable"
+            ]
+          }
+        }
+      },
+      "MemoryRevision": {
+        "type": "object",
+        "required": [
+          "memory",
+          "deleted"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "memory": {
+            "type": "object",
+            "required": [
+              "id",
+              "spaceId",
+              "title",
+              "content",
+              "lockVersion",
+              "updatedAt"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "spaceId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "title": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "lockVersion": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "updatedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "description": "The note before the change. updatedAt is when the change was made."
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "Whether the change deleted the note rather than updating it."
+          },
+          "runId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Review run that made the change; omitted when a person did."
+          }
+        }
       }
     },
     "responses": {

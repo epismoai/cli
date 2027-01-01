@@ -47,6 +47,7 @@ func TestEveryRemoteCommandUsesDocumentedOperation(t *testing.T) {
 		"memory create":                     {"post", "/v1/memories"},
 		"memory update":                     {"patch", "/v1/memories/{memoryId}"},
 		"memory delete":                     {"delete", "/v1/memories/{memoryId}"},
+		"memory history":                    {"get", "/v1/memories/revisions"},
 		"finding list":                      {"get", "/v1/findings"},
 		"finding graph get":                 {"get", "/v1/findings/graph"},
 		"finding delete":                    {"delete", "/v1/findings/{findingId}"},
